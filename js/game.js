@@ -39,17 +39,19 @@ class GoblinMarketGame {
     this._lastTimestamp = 0;
     this._running = false;
 
-    // Player state
-    this.player = {
-      x: this.width * 0.5,
-      y: this.height * 0.72,
-      radius: 18,
-      speed: 245,
-      facing: 1,
-      walkPhase: 0,
-      moving: false,
-      target: null, // click-to-move destination { x, y, interactTarget }
-    };
+    // Player state (extracted into js/player.js)
+    this.player = window.Player
+      ? new window.Player(this.width * 0.5, this.height * 0.72)
+      : {
+          x: this.width * 0.5,
+          y: this.height * 0.72,
+          radius: 18,
+          speed: 245,
+          facing: 1,
+          walkPhase: 0,
+          moving: false,
+          target: null,
+        };
 
     // Walkable plaza bounds
     this.bounds = {
@@ -1176,11 +1178,16 @@ class GoblinMarketGame {
     renderables.sort((a, b) => a.sortY - b.sortY);
     for (const r of renderables) r.draw();
 
-    // 3. VFX particles & floating texts on top
+    // 3. Foreground anime villager & goblin crowds in bottom corners
+    if (this.world && this.world.drawForegroundCrowds) {
+      this.world.drawForegroundCrowds(ctx);
+    }
+
+    // 4. VFX particles & floating texts on top
     this._drawParticles(ctx);
     this._drawFloatingTexts(ctx);
 
-    // 4. Shifting barrier countdown & 2.5s pulsing warning bar
+    // 5. Shifting barrier countdown & 2.5s pulsing warning bar
     if (this.world && shiftState.active && this.world.drawShiftWarningBar) {
       this.world.drawShiftWarningBar(ctx, shiftState);
     }
@@ -1210,147 +1217,16 @@ class GoblinMarketGame {
   }
 
   _drawPlayer(ctx) {
-    const ink = "#140c18";
-    const p = this.player;
-    const bob = p.moving ? Math.abs(Math.sin(p.walkPhase)) * 5 : Math.sin(this.totalTime * 3) * 1.6;
-    const legSwing = p.moving ? Math.sin(p.walkPhase) * 5 : 0;
-
+    if (this.player && typeof this.player.draw === "function") {
+      this.player.draw(ctx, this.totalTime);
+      return;
+    }
+    // Minimal fallback if js/player.js is not loaded
     ctx.save();
-    ctx.translate(p.x, p.y);
-    ctx.lineJoin = "round";
-    ctx.lineCap = "round";
-
-    // Subtle warm golden lantern glow pool around player
-    const aura = ctx.createRadialGradient(0, 0, 4, 0, 0, 56);
-    aura.addColorStop(0, "rgba(255, 220, 128, 0.22)");
-    aura.addColorStop(1, "rgba(0, 0, 0, 0)");
-    ctx.fillStyle = aura;
+    ctx.fillStyle = "#16a34a";
     ctx.beginPath();
-    ctx.ellipse(0, 2, 56, 22, 0, 0, Math.PI * 2);
+    ctx.arc(this.player.x, this.player.y - 16, 14, 0, Math.PI * 2);
     ctx.fill();
-
-    // Crisp ground shadow
-    ctx.fillStyle = "rgba(10, 6, 16, 0.5)";
-    ctx.beginPath();
-    ctx.ellipse(0, 2, 18, 7.5, 0, 0, Math.PI * 2);
-    ctx.fill();
-
-    // Subtle player indicator ring
-    ctx.strokeStyle = "rgba(255, 220, 112, 0.7)";
-    ctx.lineWidth = 2;
-    ctx.beginPath();
-    ctx.ellipse(0, 2, 22, 8.5, 0, 0, Math.PI * 2);
-    ctx.stroke();
-
-    // Boots with ink outline
-    ctx.fillStyle = "#452616";
-    ctx.strokeStyle = ink;
-    ctx.lineWidth = 2;
-    ctx.beginPath();
-    ctx.ellipse(-6 + legSwing * 0.5, -2, 5, 3.2, 0, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.stroke();
-    ctx.beginPath();
-    ctx.ellipse(6 - legSwing * 0.5, -2, 5, 3.2, 0, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.stroke();
-
-    ctx.save();
-    ctx.translate(0, -bob);
-    ctx.scale(p.facing, 1);
-
-    // Cel-shaded emerald traveler cloak with crisp dark ink outline
-    ctx.fillStyle = "#0d9488";
-    ctx.strokeStyle = ink;
-    ctx.lineWidth = 2.6;
-    ctx.beginPath();
-    ctx.moveTo(0, -38);
-    ctx.lineTo(15, -4);
-    ctx.quadraticCurveTo(0, 2, -15, -4);
-    ctx.closePath();
-    ctx.fill();
-
-    // Back cloak shadow cel band
-    ctx.fillStyle = "#0f5c55";
-    ctx.beginPath();
-    ctx.moveTo(-2, -36);
-    ctx.lineTo(-14, -5);
-    ctx.quadraticCurveTo(-5, -1, 0, -2);
-    ctx.lineTo(-1, -24);
-    ctx.closePath();
-    ctx.fill();
-
-    // Front golden cel trim highlight
-    ctx.strokeStyle = "#fde047";
-    ctx.lineWidth = 2;
-    ctx.beginPath();
-    ctx.moveTo(1, -36);
-    ctx.lineTo(13.5, -5);
-    ctx.stroke();
-
-    // Crisp outer ink outline
-    ctx.strokeStyle = ink;
-    ctx.lineWidth = 2.6;
-    ctx.beginPath();
-    ctx.moveTo(0, -38);
-    ctx.lineTo(15, -4);
-    ctx.quadraticCurveTo(0, 2, -15, -4);
-    ctx.closePath();
-    ctx.stroke();
-
-    // Leather satchel strap
-    ctx.strokeStyle = "#78350f";
-    ctx.lineWidth = 3.2;
-    ctx.beginPath();
-    ctx.moveTo(-7, -28);
-    ctx.lineTo(8, -10);
-    ctx.stroke();
-
-    // Head with crisp ink outline
-    ctx.fillStyle = "#ffe5cc";
-    ctx.strokeStyle = ink;
-    ctx.lineWidth = 2.4;
-    ctx.beginPath();
-    ctx.arc(0, -45, 11.5, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.stroke();
-
-    // Hair / merchant hood with anime cel shine
-    ctx.fillStyle = "#263248";
-    ctx.beginPath();
-    ctx.arc(-1, -47, 12.2, Math.PI * 0.84, Math.PI * 2.16);
-    ctx.lineTo(10, -40);
-    ctx.quadraticCurveTo(0, -46, -11, -39);
-    ctx.closePath();
-    ctx.fill();
-    ctx.stroke();
-
-    // Anime hair highlight arc
-    ctx.fillStyle = "rgba(186, 230, 253, 0.5)";
-    ctx.beginPath();
-    ctx.ellipse(2, -52, 5, 2, 0.25, 0, Math.PI * 2);
-    ctx.fill();
-
-    // Expressive eye with glint
-    ctx.fillStyle = "#0f172a";
-    ctx.beginPath();
-    ctx.ellipse(5, -44, 2.2, 3, 0, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.fillStyle = "#ffffff";
-    ctx.beginPath();
-    ctx.arc(5.6, -45.2, 0.9, 0, Math.PI * 2);
-    ctx.fill();
-
-    // Scarf tail fluttering with dark ink outline
-    ctx.fillStyle = "#f43f5e";
-    ctx.strokeStyle = ink;
-    ctx.lineWidth = 2;
-    ctx.beginPath();
-    ctx.roundRect(-13, -36, 19, 5.5, 2.5);
-    ctx.fill();
-    ctx.stroke();
-
-    ctx.restore();
     ctx.restore();
   }
 

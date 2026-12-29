@@ -321,6 +321,127 @@ class MarketWorld {
     ctx.restore();
   }
 
+  /**
+   * Draw foreground anime villager & goblin crowds in the bottom-left and
+   * bottom-right corners (drawn after depth-sorted entities for rich framing).
+   */
+  drawForegroundCrowds(ctx) {
+    const w = this.width;
+    const h = this.height;
+    const ink = this.ink;
+
+    const members = [
+      // Bottom-left corner crowd (villagers & goblin spectator)
+      { x: 42, y: h - 18, scale: 1.25, kind: "villager", cloak: "#3b82f6", hair: "#fde68a", facing: 1, phase: 0.3 },
+      { x: 96, y: h - 8, scale: 1.12, kind: "goblin", cloak: "#581c87", skin: "#65a30d", facing: 1, phase: 1.5 },
+      { x: 146, y: h - 20, scale: 0.98, kind: "villager", cloak: "#e11d48", hair: "#7c2d12", facing: 1, phase: 2.8 },
+      // Bottom-right corner crowd (goblin & villagers)
+      { x: w - 44, y: h - 16, scale: 1.26, kind: "villager", cloak: "#9333ea", hair: "#f8fafc", facing: -1, phase: 0.9 },
+      { x: w - 102, y: h - 6, scale: 1.14, kind: "goblin", cloak: "#0f766e", skin: "#4ade80", facing: -1, phase: 2.2 },
+      { x: w - 152, y: h - 22, scale: 0.96, kind: "villager", cloak: "#d97706", hair: "#334155", facing: -1, phase: 3.4 },
+    ];
+
+    ctx.save();
+    ctx.lineJoin = "round";
+    ctx.lineCap = "round";
+
+    for (const m of members) {
+      const bob = Math.sin(this.time * 2.2 + m.phase) * 2.2;
+      ctx.save();
+      ctx.translate(m.x, m.y + bob);
+      ctx.scale(m.scale * m.facing, m.scale);
+
+      // Soft warm silhouette shadow base
+      ctx.fillStyle = "rgba(10, 6, 16, 0.55)";
+      ctx.beginPath();
+      ctx.ellipse(0, 6, 20, 8, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Cloak / shoulders
+      ctx.fillStyle = m.cloak;
+      ctx.strokeStyle = ink;
+      ctx.lineWidth = 2.6;
+      ctx.beginPath();
+      ctx.moveTo(-19, 6);
+      ctx.quadraticCurveTo(-17, -26, 0, -28);
+      ctx.quadraticCurveTo(17, -26, 19, 6);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      // Warm rim-light highlight on plaza-facing edge
+      ctx.fillStyle = "rgba(255, 226, 150, 0.2)";
+      ctx.beginPath();
+      ctx.moveTo(4, -26);
+      ctx.quadraticCurveTo(15, -22, 16, 4);
+      ctx.lineTo(8, 4);
+      ctx.closePath();
+      ctx.fill();
+
+      if (m.kind === "goblin") {
+        // Pointed goblin ears
+        ctx.fillStyle = m.skin;
+        ctx.beginPath();
+        ctx.moveTo(-11, -38);
+        ctx.lineTo(-24, -44);
+        ctx.lineTo(-10, -32);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.beginPath();
+        ctx.moveTo(11, -38);
+        ctx.lineTo(24, -44);
+        ctx.lineTo(10, -32);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        // Head
+        ctx.beginPath();
+        ctx.arc(0, -37, 12.5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        // Glowing yellow eye looking toward plaza
+        ctx.fillStyle = "#fef08a";
+        ctx.beginPath();
+        ctx.arc(5, -38, 2.5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = ink;
+        ctx.lineWidth = 1.1;
+        ctx.stroke();
+      } else {
+        // Villager head
+        ctx.fillStyle = "#fde2c6";
+        ctx.beginPath();
+        ctx.arc(0, -38, 12, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        // Hair / cozy hood silhouette
+        ctx.fillStyle = m.hair;
+        ctx.beginPath();
+        ctx.arc(-1, -40, 12.6, Math.PI * 0.85, Math.PI * 2.15);
+        ctx.lineTo(10, -34);
+        ctx.quadraticCurveTo(0, -40, -11, -32);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        // Anime eye glint
+        ctx.fillStyle = "#1e293b";
+        ctx.beginPath();
+        ctx.ellipse(5, -37.5, 1.9, 2.4, 0, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      ctx.restore();
+    }
+
+    ctx.restore();
+  }
+
   // ---------------------------------------------------------------------------
   // Shifting Arcane Street Barriers (Level 2) — Anime Ink & Cel-Shaded
   // ---------------------------------------------------------------------------
