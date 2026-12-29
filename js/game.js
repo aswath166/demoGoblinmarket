@@ -18,7 +18,13 @@ class GoblinMarketGame {
 
     // External subsystem instances (graceful if any script isn't loaded)
     this.audio = options.audio || (window.FantasyAudio ? new window.FantasyAudio() : null);
+    this.upgrades = options.upgrades || (window.UpgradeStore ? new window.UpgradeStore() : null);
     this.world = window.MarketWorld ? new window.MarketWorld(this.width, this.height) : null;
+
+    // Logical viewport size & dynamic fullscreen scaling transform
+    this.viewScale = 1;
+    this.viewOffsetX = 0;
+    this.viewOffsetY = 0;
 
     // Optional UI callbacks for HUD/modals/toasts
     this.onStateChange = options.onStateChange || null;
@@ -73,7 +79,7 @@ class GoblinMarketGame {
     this.particles = [];
     this.floatingTexts = [];
     this.inventory = {};
-    this.gold = 0;
+    this.gold = this.upgrades ? this.upgrades.gold : 0;
     this.score = 0;
     this.selectedSlot = 0;
 
@@ -91,6 +97,7 @@ class GoblinMarketGame {
     this.nextBarriers = [];
 
     this._bindEvents();
+    this.handleResize();
     this.loadLevel(this.currentLevel);
   }
 
@@ -426,14 +433,20 @@ class GoblinMarketGame {
     const def = this.levels[levelNum] || this.levels[1];
     this.currentLevel = def.id;
     this.levelState = "playing";
-    this.timeLeft = def.timeLimit;
+    const bonusTime = this.upgrades ? this.upgrades.getBonusTimeSeconds() : 0;
+    this.timeLeft = def.timeLimit + bonusTime;
     this.inventory = { ...def.startInventory };
+    const bonusHerbs = this.upgrades ? this.upgrades.getBonusStartingHerbs() : 0;
+    if (bonusHerbs > 0) {
+      this.inventory.herb = (this.inventory.herb || 0) + bonusHerbs;
+    }
     this.particles = [];
     this.floatingTexts = [];
 
     // Spawn player in front of the central rune circle
     this.player.x = this.width * 0.5;
     this.player.y = this.height * 0.78;
+    this.player.speed = 245 * (this.upgrades ? this.upgrades.getSpeedMultiplier() : 1);
     this.player.target = null;
 
     // Build stalls
@@ -447,10 +460,11 @@ class GoblinMarketGame {
       : [];
 
     // Glowing Moonleaf Herb bushes placed beside the veggie and fruit street shops
+    const regrowDur = 8.0 * (this.upgrades ? this.upgrades.getRegrowMultiplier() : 1);
     this.leafBushes = window.CollectibleLeaf
       ? [
-          new window.CollectibleLeaf({ id: "bush_left_1", x: this.width * 0.23, y: this.height * 0.72 }),
-          new window.CollectibleLeaf({ id: "bush_right_1", x: this.width * 0.77, y: this.height * 0.72 }),
+          new window.CollectibleLeaf({ id: "bush_left_1", x: this.width * 0.23, y: this.height * 0.72, regrowDuration: regrowDur }),
+          new window.CollectibleLeaf({ id: "bush_right_1", x: this.width * 0.77, y: this.height * 0.72, regrowDuration: regrowDur }),
         ]
       : [];
 
@@ -552,13 +566,19 @@ class GoblinMarketGame {
       this.keys.delete(e.code);
     };
 
+    this._onResize = () => this.handleResize();
+
     this._onCanvasClick = (e) => {
       if (!this.canvas || this.levelState !== "playing") return;
       const rect = this.canvas.getBoundingClientRect();
-      const scaleX = this.canvas.width / rect.width;
-      const scaleY = this.canvas.height / rect.height;
-      const cx = (e.clientX - rect.left) * scaleX;
-      const cy = (e.clientY - rect.top) * scaleY;
+      const dispX = e.clientX - rect.left;
+      const dispY = e.clientY - rect.top;
+      // Convert viewport coordinates to logical 1280x720 world coordinates cleanly
+      const scale = Math.min(rect.width / this.width, rect.height / this.height) || 1;
+      const offsetX = (rect.width - this.width * scale) * 0.5;
+      const offsetY = (rect.height - this.height * scale) * 0.5;
+      const cx = (dispX - offsetX) / scale;
+      const cy = (dispY - offsetY) / scale;
 
       // Check if clicking a stall directly
       for (const stall of this.stalls) {
@@ -618,13 +638,43 @@ class GoblinMarketGame {
 
     window.addEventListener("keydown", this._onKeyDown);
     window.addEventListener("keyup", this._onKeyUp);
+    window.addEventListener("resize", this._onResize);
     if (this.canvas) this.canvas.addEventListener("click", this._onCanvasClick);
+  }
+
+  handleResize() {
+    if (!this.canvas) return;
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    const vw = window.innerWidth || 1280;
+    const vh = window.innerHeight || 720;
+    this.canvas.width = Math.round(vw * dpr);
+    this.canvas.height = Math.round(vh * dpr);
+    const scale = Math.min(this.canvas.width / this.width, this.canvas.height / this.height);
+    this.viewScale = scale;
+    this.viewOffsetX = (this.canvas.width - this.width * scale) * 0.5;
+    this.viewOffsetY = (this.canvas.height - this.height * scale) * 0.5;
+  }
+
+  purchaseUpgrade(id) {
+    if (!this.upgrades) return { ok: false, reason: "missing" };
+    const res = this.upgrades.purchase(id);
+    if (res.ok) {
+      this.gold = this.upgrades.gold;
+      this.player.speed = 245 * this.upgrades.getSpeedMultiplier();
+      if (this.audio && this.audio.tradeSuccess) this.audio.tradeSuccess();
+      this._emitToast("Upgrade Purchased!", `Upgraded to Rank ${res.rank}.`, "emerald");
+      this._emitState();
+    } else if (this.audio && this.audio.tradeFailure) {
+      this.audio.tradeFailure();
+    }
+    return res;
   }
 
   destroy() {
     this.stop();
     window.removeEventListener("keydown", this._onKeyDown);
     window.removeEventListener("keyup", this._onKeyUp);
+    window.removeEventListener("resize", this._onResize);
     if (this.canvas) this.canvas.removeEventListener("click", this._onCanvasClick);
   }
 
@@ -683,7 +733,11 @@ class GoblinMarketGame {
       if (this.inventory[stall.inputItem] <= 0) delete this.inventory[stall.inputItem];
 
       this.inventory[stall.outputItem] = (this.inventory[stall.outputItem] || 0) + stall.outputCount;
-      this.gold += 15 * stall.outputCount;
+      const mult = this.upgrades ? this.upgrades.getRewardMultiplier() : 1;
+      const earnedGold = Math.round(15 * stall.outputCount * mult);
+      const earnedScore = Math.round(40 * stall.outputCount * mult);
+      this.score += earnedScore;
+      this.gold = this.upgrades ? this.upgrades.addGold(earnedGold) : this.gold + earnedGold;
 
       if (stall.triggerTradeFlash) stall.triggerTradeFlash(true);
       if (this.audio) this.audio.tradeSuccess();
@@ -721,13 +775,16 @@ class GoblinMarketGame {
     if (!reward) return;
 
     this.inventory[reward.item] = (this.inventory[reward.item] || 0) + reward.count;
-    this.score += reward.score;
-    this.gold += reward.gold;
+    const mult = this.upgrades ? this.upgrades.getRewardMultiplier() : 1;
+    const earnedScore = Math.round(reward.score * mult);
+    const earnedGold = Math.round(reward.gold * mult);
+    this.score += earnedScore;
+    this.gold = this.upgrades ? this.upgrades.addGold(earnedGold) : this.gold + earnedGold;
 
     if (this.audio && this.audio.leafPickup) this.audio.leafPickup();
     this._spawnBurst(bush.x, bush.y - 16, "#4ade80", 14);
     this._spawnFloatingText(
-      `+${reward.count} Herb · +${reward.gold}g · +${reward.score}pts`,
+      `+${reward.count} Herb · +${earnedGold}g · +${earnedScore}pts`,
       bush.x,
       bush.y - 48,
       "#bbf7d0"
@@ -761,13 +818,16 @@ class GoblinMarketGame {
     if (!def || this.levelState !== "playing") return;
     if ((this.inventory[def.goal.item] || 0) >= def.goal.count) {
       this.levelState = "won";
+      const mult = this.upgrades ? this.upgrades.getRewardMultiplier() : 1;
+      const clearBonus = Math.round(50 * this.currentLevel * mult);
+      this.gold = this.upgrades ? this.upgrades.addGold(clearBonus) : this.gold + clearBonus;
       if (this.currentLevel < 5 && this.unlockedLevel <= this.currentLevel) {
         this.unlockedLevel = this.currentLevel + 1;
         this._saveUnlockedLevel();
       }
       if (this.audio) this.audio.levelVictoryFanfare();
       this._spawnBurst(this.player.x, this.player.y - 28, "#ffd166", 34);
-      this._emitToast("Level Cleared!", `Unlocked Level ${Math.min(5, this.currentLevel + 1)}!`, "emerald");
+      this._emitToast("Level Cleared!", `+${clearBonus} Goblin Gold! Unlocked Level ${Math.min(5, this.currentLevel + 1)}!`, "emerald");
       if (this.onLevelEnd) this.onLevelEnd("won", this.currentLevel, this.unlockedLevel);
       this._emitState();
     }
@@ -1123,7 +1183,15 @@ class GoblinMarketGame {
     if (!this.ctx) return;
     const ctx = this.ctx;
 
+    // Fill edge-to-edge backdrop in deep twilight indigo
     ctx.save();
+    ctx.fillStyle = "#0d0b26";
+    ctx.fillRect(0, 0, this.canvas.width, this.canvas.height);
+
+    // Apply aspect-ratio-preserving scale & centering transform
+    ctx.translate(this.viewOffsetX, this.viewOffsetY);
+    ctx.scale(this.viewScale, this.viewScale);
+
     if (this.shakeTimer > 0) {
       const sx = (Math.random() - 0.5) * this.shakeIntensity * 2;
       const sy = (Math.random() - 0.5) * this.shakeIntensity * 2;
@@ -1277,6 +1345,7 @@ class GoblinMarketGame {
       timeLeft: this.timeLeft,
       gold: this.gold,
       score: this.score,
+      upgrades: this.upgrades ? this.upgrades.getSummary() : null,
       inventory: { ...this.inventory },
       goal: def ? def.goal : null,
       barrierShift: this._getShiftState(),

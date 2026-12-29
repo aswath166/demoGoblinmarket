@@ -42,7 +42,10 @@
           <span class="stat-icon icon-rep" aria-hidden="true">★</span>
           <span id="hud-rep" class="hud-value accent-emerald">12</span>
         </div>
-        <button id="btn-menu" class="rpg-btn rpg-btn-icon" type="button" aria-label="Open Menu">
+        <button id="btn-fullscreen" class="rpg-btn rpg-btn-icon" type="button" aria-label="Toggle Fullscreen" title="Fullscreen">
+          ⛶
+        </button>
+        <button id="btn-menu" class="rpg-btn rpg-btn-icon" type="button" aria-label="Open Upgrades">
           ☰
         </button>
       </div>
@@ -146,6 +149,7 @@
   <!-- Game Scripts -->
   <script src="js/audio.js"></script>
   <script src="js/items.js"></script>
+  <script src="js/upgrades.js"></script>
   <script src="js/world.js"></script>
   <script src="js/npcs.js"></script>
   <script src="js/shops.js"></script>
@@ -156,6 +160,9 @@
       const modal = document.getElementById("modal-overlay");
       const openBtn = document.getElementById("btn-ledger");
       const menuBtn = document.getElementById("btn-menu");
+      const fullscreenBtn = document.getElementById("btn-fullscreen");
+      const modalContent = document.getElementById("modal-content");
+      const modalTitle = document.getElementById("modal-title");
       const closeBtn = document.getElementById("modal-close");
       const cancelBtn = document.getElementById("modal-cancel");
       const confirmBtn = document.getElementById("modal-confirm");
@@ -247,8 +254,50 @@
         game.selectLevel(next);
       });
 
-      openBtn.addEventListener("click", () => setModalOpen(true));
-      menuBtn.addEventListener("click", () => setModalOpen(true));
+      const renderUpgradesModal = () => {
+        if (!game.upgrades) return;
+        const summary = game.upgrades.getSummary();
+        modalTitle.textContent = `Goblin Upgrades · ${summary.gold}g`;
+        modalContent.innerHTML = `<div class="upgrade-list">${summary.upgrades
+          .map(
+            (u) => `<div class="upgrade-row">
+              <div class="upgrade-info">
+                <span class="upgrade-icon">${u.icon}</span>
+                <div>
+                  <div class="upgrade-name">${u.name}<span class="upgrade-rank">Rank ${u.rank}/${u.maxRank}</span></div>
+                  <div class="upgrade-desc">${u.desc}</div>
+                </div>
+              </div>
+              <button class="rpg-btn rpg-btn-primary" type="button" data-buy="${u.id}" ${
+                u.nextCost === null || summary.gold < u.nextCost ? "disabled" : ""
+              }>${u.nextCost === null ? "MAX" : `${u.nextCost}g`}</button>
+            </div>`
+          )
+          .join("")}</div>`;
+        modalContent.querySelectorAll("[data-buy]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            game.purchaseUpgrade(btn.getAttribute("data-buy"));
+            renderUpgradesModal();
+          });
+        });
+      };
+
+      fullscreenBtn.addEventListener("click", () => {
+        if (!document.fullscreenElement) {
+          document.documentElement.requestFullscreen?.().catch(() => {});
+        } else {
+          document.exitFullscreen?.().catch(() => {});
+        }
+      });
+
+      openBtn.addEventListener("click", () => {
+        renderUpgradesModal();
+        setModalOpen(true);
+      });
+      menuBtn.addEventListener("click", () => {
+        renderUpgradesModal();
+        setModalOpen(true);
+      });
       closeBtn.addEventListener("click", () => setModalOpen(false));
       cancelBtn.addEventListener("click", () => setModalOpen(false));
       confirmBtn.addEventListener("click", () => setModalOpen(false));
