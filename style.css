@@ -1,0 +1,597 @@
+/* ==========================================================================
+   GOBLIN MARKET — Phase 1: Dark Fantasy Anime Trading UI & Canvas Wrapper
+   ========================================================================== */
+
+:root {
+  /* Dark Fantasy Atmosphere Palette */
+  --bg-void: #0e0a0f;
+  --bg-dusk: #1c131d;
+  --bg-canvas-top: #1a1220;
+  --bg-canvas-bot: #0c080d;
+
+  /* Carved Wood & Brass Palette */
+  --wood-highlight: #6d4628;
+  --wood-mid: #4a2d18;
+  --wood-dark: #2c1a0e;
+  --wood-deep: #1a0f08;
+  --brass-light: #f0c975;
+  --brass-mid: #b9893d;
+  --brass-dark: #6b481b;
+
+  /* Accent Colors */
+  --gold: #ffd166;
+  --emerald: #4ade80;
+  --emerald-dark: #166534;
+  --crimson: #ef4444;
+  --crimson-dark: #7f1d1d;
+  --parchment: #f5e6c8;
+  --parchment-muted: #c8b28d;
+
+  /* Typography */
+  --font-display: "Cinzel", Georgia, serif;
+  --font-ui: "Nunito", "Segoe UI", system-ui, sans-serif;
+
+  /* Shadows & Radii */
+  --radius-plaque: 10px;
+  --radius-btn: 7px;
+  --shadow-deep: 0 10px 28px rgba(0, 0, 0, 0.65);
+  --shadow-inset: inset 0 2px 3px rgba(255, 224, 178, 0.16),
+                  inset 0 -3px 6px rgba(0, 0, 0, 0.55);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html,
+body {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: radial-gradient(circle at 50% 25%, var(--bg-dusk), var(--bg-void) 75%);
+  color: var(--parchment);
+  font-family: var(--font-ui);
+  -webkit-font-smoothing: antialiased;
+  user-select: none;
+}
+
+/* ==========================================================================
+   Main Responsive Wrapper
+   ========================================================================== */
+
+#game-wrapper {
+  position: relative;
+  width: 100%;
+  height: 100dvh;
+  max-width: 1440px;
+  margin: 0 auto;
+  padding: 12px 16px;
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  gap: 10px;
+}
+
+/* ==========================================================================
+   Wooden RPG Plaque Base Component
+   ========================================================================== */
+
+.wood-plaque {
+  position: relative;
+  background:
+    repeating-linear-gradient(
+      90deg,
+      rgba(255, 210, 150, 0.025) 0px,
+      rgba(255, 210, 150, 0.025) 3px,
+      transparent 3px,
+      transparent 11px
+    ),
+    linear-gradient(180deg, var(--wood-highlight) 0%, var(--wood-mid) 30%, var(--wood-dark) 100%);
+  border: 2px solid var(--brass-mid);
+  border-radius: var(--radius-plaque);
+  box-shadow:
+    0 0 0 2px var(--wood-deep),
+    var(--shadow-deep),
+    var(--shadow-inset);
+}
+
+/* Brass corner rivets */
+.plaque-rivets::before,
+.plaque-rivets::after {
+  content: "";
+  position: absolute;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 35%, var(--brass-light), var(--brass-dark));
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.8);
+  top: 5px;
+  pointer-events: none;
+}
+
+.plaque-rivets::before {
+  left: 6px;
+}
+
+.plaque-rivets::after {
+  right: 6px;
+}
+
+/* ==========================================================================
+   Top HUD Bar
+   ========================================================================== */
+
+.hud-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  z-index: 10;
+}
+
+.hud-group {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 16px;
+}
+
+.hud-title-plaque {
+  padding: 8px 26px;
+  text-align: center;
+}
+
+.game-title {
+  font-family: var(--font-display);
+  font-size: clamp(1rem, 2.2vw, 1.45rem);
+  font-weight: 900;
+  letter-spacing: 0.12em;
+  color: var(--brass-light);
+  text-shadow:
+    0 2px 0 var(--wood-deep),
+    0 0 14px rgba(255, 209, 102, 0.35);
+}
+
+.hud-label {
+  font-family: var(--font-display);
+  font-size: 0.7rem;
+  letter-spacing: 0.1em;
+  color: var(--parchment-muted);
+}
+
+.hud-value {
+  font-size: 1rem;
+  font-weight: 800;
+  color: var(--parchment);
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.85);
+}
+
+.accent-gold {
+  color: var(--gold);
+}
+
+.accent-emerald {
+  color: var(--emerald);
+}
+
+.hud-divider {
+  width: 1px;
+  height: 18px;
+  background: linear-gradient(180deg, transparent, var(--brass-mid), transparent);
+}
+
+.stat-pill {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.stat-icon {
+  font-size: 0.9rem;
+  line-height: 1;
+}
+
+.icon-coin {
+  color: var(--gold);
+  text-shadow: 0 0 8px rgba(255, 209, 102, 0.65);
+}
+
+.icon-rep {
+  color: var(--emerald);
+  text-shadow: 0 0 8px rgba(74, 222, 128, 0.6);
+}
+
+/* ==========================================================================
+   Canvas Stage
+   ========================================================================== */
+
+#canvas-stage {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  min-height: 280px;
+  border-radius: var(--radius-plaque);
+  overflow: hidden;
+  border: 3px solid var(--brass-mid);
+  box-shadow:
+    0 0 0 3px var(--wood-deep),
+    inset 0 0 60px rgba(0, 0, 0, 0.75),
+    var(--shadow-deep);
+  background: linear-gradient(180deg, var(--bg-canvas-top) 0%, var(--bg-canvas-bot) 100%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+#game-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  image-rendering: auto;
+}
+
+/* Brass corner brackets */
+.stage-corner {
+  position: absolute;
+  width: 18px;
+  height: 18px;
+  border-color: var(--brass-light);
+  border-style: solid;
+  pointer-events: none;
+  opacity: 0.85;
+}
+
+.corner-tl {
+  top: 6px;
+  left: 6px;
+  border-width: 3px 0 0 3px;
+}
+
+.corner-tr {
+  top: 6px;
+  right: 6px;
+  border-width: 3px 3px 0 0;
+}
+
+.corner-bl {
+  bottom: 6px;
+  left: 6px;
+  border-width: 0 0 3px 3px;
+}
+
+.corner-br {
+  bottom: 6px;
+  right: 6px;
+  border-width: 0 3px 3px 0;
+}
+
+/* ==========================================================================
+   RPG Buttons
+   ========================================================================== */
+
+.rpg-btn {
+  appearance: none;
+  cursor: pointer;
+  font-family: var(--font-display);
+  font-size: 0.82rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: var(--parchment);
+  padding: 8px 16px;
+  border-radius: var(--radius-btn);
+  border: 2px solid var(--brass-mid);
+  background: linear-gradient(180deg, #5e3d24 0%, #3a2414 100%);
+  box-shadow:
+    0 3px 0 var(--wood-deep),
+    0 5px 10px rgba(0, 0, 0, 0.45),
+    inset 0 1px 0 rgba(255, 232, 190, 0.25);
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.85);
+  transition: transform 0.08s ease, filter 0.15s ease, box-shadow 0.08s ease;
+}
+
+.rpg-btn:hover {
+  filter: brightness(1.12);
+}
+
+.rpg-btn:active {
+  transform: translateY(2px);
+  box-shadow:
+    0 1px 0 var(--wood-deep),
+    0 2px 5px rgba(0, 0, 0, 0.45),
+    inset 0 1px 3px rgba(0, 0, 0, 0.45);
+}
+
+.rpg-btn-primary {
+  background: linear-gradient(180deg, #d49b3f 0%, #8c5a18 100%);
+  border-color: var(--brass-light);
+  color: #fff6df;
+}
+
+.rpg-btn-emerald {
+  background: linear-gradient(180deg, #2d8a50 0%, var(--emerald-dark) 100%);
+  border-color: #7ee2a3;
+}
+
+.rpg-btn-danger {
+  background: linear-gradient(180deg, #b93838 0%, var(--crimson-dark) 100%);
+  border-color: #f87171;
+}
+
+.rpg-btn-icon {
+  padding: 5px 10px;
+  font-size: 0.95rem;
+  line-height: 1;
+}
+
+/* ==========================================================================
+   Bottom HUD: Inventory Slots & Actions
+   ========================================================================== */
+
+.hud-bottom {
+  align-items: stretch;
+}
+
+.inventory-panel {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 14px;
+  flex: 1 1 auto;
+  overflow-x: auto;
+}
+
+.panel-tag {
+  font-family: var(--font-display);
+  font-size: 0.68rem;
+  letter-spacing: 0.12em;
+  color: var(--brass-light);
+  writing-mode: horizontal-tb;
+  white-space: nowrap;
+}
+
+.inventory-grid {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.inv-slot {
+  position: relative;
+  width: 52px;
+  height: 52px;
+  flex: 0 0 52px;
+  border-radius: 8px;
+  border: 2px solid var(--brass-dark);
+  background: radial-gradient(circle at 50% 40%, #24160e 0%, #140b06 100%);
+  box-shadow:
+    inset 0 3px 8px rgba(0, 0, 0, 0.8),
+    0 1px 0 rgba(255, 224, 178, 0.14);
+  cursor: pointer;
+  transition: border-color 0.12s ease, transform 0.1s ease, box-shadow 0.12s ease;
+}
+
+.inv-slot:hover {
+  border-color: var(--brass-mid);
+  transform: translateY(-1px);
+}
+
+.inv-slot.is-selected {
+  border-color: var(--gold);
+  box-shadow:
+    0 0 12px rgba(255, 209, 102, 0.45),
+    inset 0 0 10px rgba(255, 209, 102, 0.18);
+}
+
+.inv-key {
+  position: absolute;
+  top: 3px;
+  left: 5px;
+  font-size: 0.62rem;
+  font-weight: 800;
+  color: var(--parchment-muted);
+  opacity: 0.8;
+}
+
+.inv-item {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  font-size: 1.35rem;
+}
+
+.inv-qty {
+  position: absolute;
+  bottom: 2px;
+  right: 5px;
+  font-size: 0.68rem;
+  font-weight: 800;
+  color: var(--gold);
+  text-shadow: 0 1px 2px #000;
+}
+
+.action-panel {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 14px;
+}
+
+/* ==========================================================================
+   Toast Notifications
+   ========================================================================== */
+
+.toast-container {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-width: 320px;
+  pointer-events: none;
+  z-index: 30;
+}
+
+.toast {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 14px;
+  pointer-events: auto;
+  opacity: 0;
+  transform: translateX(20px);
+  transition: opacity 0.25s ease, transform 0.25s ease;
+}
+
+.toast.is-visible {
+  opacity: 1;
+  transform: translateX(0);
+}
+
+.toast-gold {
+  border-color: var(--gold);
+}
+
+.toast-emerald {
+  border-color: var(--emerald);
+}
+
+.toast-danger {
+  border-color: var(--crimson);
+}
+
+.toast-badge {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  flex: 0 0 26px;
+  border-radius: 50%;
+  background: rgba(0, 0, 0, 0.35);
+  border: 1px solid var(--brass-light);
+  color: var(--gold);
+  font-size: 0.85rem;
+}
+
+.toast-body {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.toast-title {
+  font-family: var(--font-display);
+  font-size: 0.78rem;
+  color: var(--brass-light);
+  letter-spacing: 0.04em;
+}
+
+.toast-message {
+  font-size: 0.76rem;
+  color: var(--parchment);
+  line-height: 1.25;
+}
+
+/* ==========================================================================
+   Modal Overlay
+   ========================================================================== */
+
+.modal-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 50;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: rgba(8, 4, 10, 0.72);
+  backdrop-filter: blur(4px);
+}
+
+.modal-overlay[hidden] {
+  display: none;
+}
+
+.modal-card {
+  width: 100%;
+  max-width: 440px;
+  padding: 18px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  animation: modal-pop 0.18s ease-out;
+}
+
+@keyframes modal-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.94) translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+.modal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  border-bottom: 1px solid rgba(240, 201, 117, 0.3);
+  padding-bottom: 10px;
+}
+
+.modal-title {
+  font-family: var(--font-display);
+  font-size: 1.15rem;
+  color: var(--brass-light);
+  letter-spacing: 0.08em;
+}
+
+.modal-content {
+  font-size: 0.92rem;
+  line-height: 1.5;
+  color: var(--parchment);
+}
+
+.modal-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  padding-top: 6px;
+}
+
+/* ==========================================================================
+   Responsive Adjustments
+   ========================================================================== */
+
+@media (max-width: 820px) {
+  #game-wrapper {
+    padding: 8px 10px;
+    gap: 8px;
+  }
+
+  .hud-title-plaque {
+    display: none;
+  }
+
+  .hud-bottom {
+    flex-direction: column;
+  }
+
+  .action-panel {
+    justify-content: center;
+  }
+
+  .inv-slot {
+    width: 46px;
+    height: 46px;
+    flex: 0 0 46px;
+  }
+}

@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Goblin Market — Fantasy Trading</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;900&family=Nunito:wght@600;700;800&display=swap"
+    rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+
+<body>
+  <div id="game-wrapper">
+    <!-- Top HUD Bar -->
+    <header id="hud-top" class="hud-bar">
+      <div class="wood-plaque hud-group">
+        <div class="plaque-rivets" aria-hidden="true"></div>
+        <span class="hud-label">DAY</span>
+        <span id="hud-day" class="hud-value accent-gold">1</span>
+        <span class="hud-divider"></span>
+        <span class="hud-label">TIME</span>
+        <span id="hud-time" class="hud-value">08:00</span>
+      </div>
+
+      <div class="wood-plaque hud-title-plaque">
+        <div class="plaque-rivets" aria-hidden="true"></div>
+        <h1 class="game-title">GOBLIN MARKET</h1>
+      </div>
+
+      <div class="wood-plaque hud-group">
+        <div class="plaque-rivets" aria-hidden="true"></div>
+        <div class="stat-pill" title="Gold Coins">
+          <span class="stat-icon icon-coin" aria-hidden="true">●</span>
+          <span id="hud-gold" class="hud-value accent-gold">250</span>
+        </div>
+        <span class="hud-divider"></span>
+        <div class="stat-pill" title="Reputation">
+          <span class="stat-icon icon-rep" aria-hidden="true">★</span>
+          <span id="hud-rep" class="hud-value accent-emerald">12</span>
+        </div>
+        <button id="btn-menu" class="rpg-btn rpg-btn-icon" type="button" aria-label="Open Menu">
+          ☰
+        </button>
+      </div>
+    </header>
+
+    <!-- Main 2D Canvas Viewport -->
+    <main id="canvas-stage" aria-label="Goblin Market Game Canvas">
+      <canvas id="game-canvas" width="1280" height="720"></canvas>
+
+      <!-- Subtle Canvas Corner Frame Ornaments -->
+      <div class="stage-corner corner-tl" aria-hidden="true"></div>
+      <div class="stage-corner corner-tr" aria-hidden="true"></div>
+      <div class="stage-corner corner-bl" aria-hidden="true"></div>
+      <div class="stage-corner corner-br" aria-hidden="true"></div>
+
+      <!-- Toast Notification Container -->
+      <div id="toast-container" class="toast-container" aria-live="polite" aria-atomic="true">
+        <div class="wood-plaque toast toast-gold is-visible" role="status">
+          <div class="plaque-rivets" aria-hidden="true"></div>
+          <span class="toast-badge">✦</span>
+          <div class="toast-body">
+            <strong class="toast-title">Market Ready</strong>
+            <span class="toast-message">Phase 1 base canvas &amp; HUD initialized.</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Modal Overlay (Hidden by default; toggle .is-open) -->
+      <div id="modal-overlay" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="modal-title"
+        hidden>
+        <div class="wood-plaque modal-card">
+          <div class="plaque-rivets" aria-hidden="true"></div>
+          <div class="modal-header">
+            <h2 id="modal-title" class="modal-title">Merchant Ledger</h2>
+            <button id="modal-close" class="rpg-btn rpg-btn-icon rpg-btn-danger" type="button" aria-label="Close modal">
+              ✕
+            </button>
+          </div>
+          <div id="modal-content" class="modal-content">
+            <p>
+              Welcome to the <strong>Goblin Market</strong>. Buy low from wandering adventurers,
+              haggle with quirky goblin traders, and build your fortune before sundown!
+            </p>
+          </div>
+          <div class="modal-actions">
+            <button id="modal-cancel" class="rpg-btn" type="button">Close</button>
+            <button id="modal-confirm" class="rpg-btn rpg-btn-primary" type="button">Confirm</button>
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <!-- Bottom HUD: Inventory Slots & Action Buttons -->
+    <footer id="hud-bottom" class="hud-bar hud-bottom">
+      <div class="wood-plaque inventory-panel" aria-label="Inventory">
+        <div class="plaque-rivets" aria-hidden="true"></div>
+        <span class="panel-tag">SATCHEL</span>
+        <div id="inventory-grid" class="inventory-grid">
+          <button class="inv-slot is-selected" type="button" data-slot="0" aria-label="Slot 1">
+            <span class="inv-key">1</span>
+            <span class="inv-item" aria-hidden="true"></span>
+            <span class="inv-qty"></span>
+          </button>
+          <button class="inv-slot" type="button" data-slot="1" aria-label="Slot 2">
+            <span class="inv-key">2</span>
+            <span class="inv-item" aria-hidden="true"></span>
+            <span class="inv-qty"></span>
+          </button>
+          <button class="inv-slot" type="button" data-slot="2" aria-label="Slot 3">
+            <span class="inv-key">3</span>
+            <span class="inv-item" aria-hidden="true"></span>
+            <span class="inv-qty"></span>
+          </button>
+          <button class="inv-slot" type="button" data-slot="3" aria-label="Slot 4">
+            <span class="inv-key">4</span>
+            <span class="inv-item" aria-hidden="true"></span>
+            <span class="inv-qty"></span>
+          </button>
+          <button class="inv-slot" type="button" data-slot="4" aria-label="Slot 5">
+            <span class="inv-key">5</span>
+            <span class="inv-item" aria-hidden="true"></span>
+            <span class="inv-qty"></span>
+          </button>
+          <button class="inv-slot" type="button" data-slot="5" aria-label="Slot 6">
+            <span class="inv-key">6</span>
+            <span class="inv-item" aria-hidden="true"></span>
+            <span class="inv-qty"></span>
+          </button>
+        </div>
+      </div>
+
+      <div class="wood-plaque action-panel">
+        <div class="plaque-rivets" aria-hidden="true"></div>
+        <button id="btn-trade" class="rpg-btn rpg-btn-primary" type="button">Trade</button>
+        <button id="btn-ledger" class="rpg-btn" type="button">Ledger</button>
+        <button id="btn-next-day" class="rpg-btn rpg-btn-emerald" type="button">End Day</button>
+      </div>
+    </footer>
+  </div>
+
+  <!-- Phase 2+: Attach main game loop script here -->
+  <script>
+    (function () {
+      const modal = document.getElementById("modal-overlay");
+      const openBtn = document.getElementById("btn-ledger");
+      const menuBtn = document.getElementById("btn-menu");
+      const closeBtn = document.getElementById("modal-close");
+      const cancelBtn = document.getElementById("modal-cancel");
+      const confirmBtn = document.getElementById("modal-confirm");
+
+      const setModalOpen = (open) => {
+        modal.hidden = !open;
+        modal.classList.toggle("is-open", open);
+      };
+
+      openBtn.addEventListener("click", () => setModalOpen(true));
+      menuBtn.addEventListener("click", () => setModalOpen(true));
+      closeBtn.addEventListener("click", () => setModalOpen(false));
+      cancelBtn.addEventListener("click", () => setModalOpen(false));
+      confirmBtn.addEventListener("click", () => setModalOpen(false));
+      modal.addEventListener("click", (e) => {
+        if (e.target === modal) setModalOpen(false);
+      });
+
+      document.querySelectorAll(".inv-slot").forEach((slot) => {
+        slot.addEventListener("click", () => {
+          document.querySelectorAll(".inv-slot").forEach((s) => s.classList.remove("is-selected"));
+          slot.classList.add("is-selected");
+        });
+      });
+    })();
+  </script>
+</body>
+
+</html>
