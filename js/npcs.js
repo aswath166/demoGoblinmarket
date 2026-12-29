@@ -38,6 +38,21 @@ class MerchantStall {
     this.keeperColor = config.keeperColor || "#65a30d";
     this.interactRadius = config.interactRadius ?? 96;
 
+    // Auto-assign distinct goblin merchant role or grand Elder Shrine pagoda
+    const lowerName = `${this.id} ${this.name} ${this.outputItem}`.toLowerCase();
+    if (config.role) {
+      this.role = config.role;
+    } else if (this.outputItem === "amulet" || lowerName.includes("vault") || lowerName.includes("shrine") || lowerName.includes("elder")) {
+      this.role = "elder";
+    } else if (lowerName.includes("tinker") || lowerName.includes("gear") || lowerName.includes("cog") || lowerName.includes("key")) {
+      this.role = "tinker";
+    } else if (lowerName.includes("alch") || lowerName.includes("brew") || lowerName.includes("flask") || lowerName.includes("potion")) {
+      this.role = "alchemist";
+    } else {
+      this.role = "mystic";
+    }
+    this.isShrine = this.role === "elder";
+
     this.time = 0;
     this.playerNear = false;
     this.hoverPulse = 0;
@@ -85,20 +100,23 @@ class MerchantStall {
     ctx.lineCap = "round";
 
     // 1. Warm golden lantern light pool cast by each merchant stall
-    const pool = ctx.createRadialGradient(0, 22, 12, 0, 22, this.width * 0.92);
-    pool.addColorStop(0, "rgba(255, 214, 112, 0.24)");
-    pool.addColorStop(0.55, "rgba(251, 146, 60, 0.08)");
+    const pool = ctx.createRadialGradient(0, 22, 12, 0, 22, this.width * 0.98);
+    pool.addColorStop(0, this.isShrine ? "rgba(253, 224, 71, 0.34)" : "rgba(255, 214, 112, 0.26)");
+    pool.addColorStop(0.55, "rgba(251, 146, 60, 0.09)");
     pool.addColorStop(1, "rgba(0, 0, 0, 0)");
     ctx.fillStyle = pool;
     ctx.beginPath();
-    ctx.ellipse(0, 22, this.width * 0.92, 42, 0, 0, Math.PI * 2);
+    ctx.ellipse(0, 22, this.width * 0.98, 46, 0, 0, Math.PI * 2);
     ctx.fill();
 
     // 1b. Crisp contact ground shadow
-    ctx.fillStyle = "rgba(10, 6, 16, 0.5)";
+    ctx.fillStyle = "rgba(10, 6, 16, 0.52)";
     ctx.beginPath();
-    ctx.ellipse(0, 26, this.width * 0.56, 20, 0, 0, Math.PI * 2);
+    ctx.ellipse(0, 28, this.width * 0.64, 24, 0, 0, Math.PI * 2);
     ctx.fill();
+
+    // 1c. Larger wooden plank deck under every stall
+    this._drawPlankDeck(ctx, ink);
 
     // 2. Trade flash ring (expanding halo)
     if (this.flashTimer > 0) {
@@ -128,24 +146,31 @@ class MerchantStall {
       ctx.restore();
     }
 
-    // 4. Timber support posts with crisp dark ink outlines
+    // 4. Timber support posts & crystal display pedestals
     const halfW = this.width * 0.5;
-    ctx.fillStyle = "#4d2c19";
-    ctx.strokeStyle = ink;
-    ctx.lineWidth = 2.4;
-    ctx.fillRect(-halfW + 8, -76, 9, 98);
-    ctx.strokeRect(-halfW + 8, -76, 9, 98);
-    ctx.fillRect(halfW - 17, -76, 9, 98);
-    ctx.strokeRect(halfW - 17, -76, 9, 98);
+    if (this.isShrine) {
+      this._drawElderShrinePagoda(ctx, halfW, ink);
+    } else {
+      ctx.fillStyle = "#4d2c19";
+      ctx.strokeStyle = ink;
+      ctx.lineWidth = 2.4;
+      ctx.fillRect(-halfW + 8, -76, 9, 98);
+      ctx.strokeRect(-halfW + 8, -76, 9, 98);
+      ctx.fillRect(halfW - 17, -76, 9, 98);
+      ctx.strokeRect(halfW - 17, -76, 9, 98);
 
-    // 5. Merchant keeper behind counter (subtle idle bob)
-    this._drawKeeper(ctx);
+      // 5. Merchant keeper behind counter (distinct role animations)
+      this._drawKeeper(ctx);
 
-    // 6. Wooden counter body
-    this._drawCounter(ctx, halfW);
+      // 6. Wooden counter body
+      this._drawCounter(ctx, halfW);
 
-    // 7. Striped awning with scalloped trim
-    this._drawAwning(ctx, halfW);
+      // 6b. Corner lantern & crystal display pedestals
+      this._drawPedestals(ctx, halfW, ink);
+
+      // 7. Striped awning with scalloped trim
+      this._drawAwning(ctx, halfW);
+    }
 
     // 8. Carved wooden nameplate plaque
     this._drawNameplate(ctx);
@@ -159,6 +184,222 @@ class MerchantStall {
     }
 
     ctx.restore();
+  }
+
+  _drawPlankDeck(ctx, ink) {
+    const dw = this.width + 38;
+    const dh = 46;
+    const dx = -dw * 0.5;
+    const dy = -4;
+
+    ctx.save();
+    // Deck side thickness
+    ctx.fillStyle = "#2e1b0f";
+    ctx.strokeStyle = ink;
+    ctx.lineWidth = 2.6;
+    ctx.beginPath();
+    ctx.roundRect(dx, dy + 6, dw, dh, 6);
+    ctx.fill();
+    ctx.stroke();
+
+    // Top deck surface
+    ctx.fillStyle = "#6e472a";
+    ctx.beginPath();
+    ctx.roundRect(dx, dy, dw, dh - 6, 6);
+    ctx.fill();
+    ctx.stroke();
+
+    // Individual plank seam grooves
+    ctx.strokeStyle = "rgba(20, 12, 24, 0.55)";
+    ctx.lineWidth = 1.6;
+    const plankCount = 4;
+    for (let i = 1; i < plankCount; i++) {
+      const py = dy + ((dh - 6) * i) / plankCount;
+      ctx.beginPath();
+      ctx.moveTo(dx + 4, py);
+      ctx.lineTo(dx + dw - 4, py);
+      ctx.stroke();
+    }
+
+    // Subtle warm cel edge highlight along front plank
+    ctx.fillStyle = "rgba(254, 240, 180, 0.18)";
+    ctx.fillRect(dx + 6, dy + 2, dw - 12, 4);
+    ctx.restore();
+  }
+
+  _drawPedestals(ctx, halfW, ink) {
+    const pulse = 0.78 + 0.22 * Math.sin(this.time * 4.2 + this.x * 0.02);
+    [-halfW - 10, halfW + 10].forEach((px, idx) => {
+      const py = 12;
+      ctx.save();
+      ctx.translate(px, py);
+
+      // Stone pedestal column
+      ctx.fillStyle = "#524a61";
+      ctx.strokeStyle = ink;
+      ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      ctx.roundRect(-10, -22, 20, 26, 3);
+      ctx.fill();
+      ctx.stroke();
+
+      // Pedestal cap
+      ctx.fillStyle = "#7c728a";
+      ctx.beginPath();
+      ctx.roundRect(-12, -26, 24, 7, 2);
+      ctx.fill();
+      ctx.stroke();
+
+      // Glowing display crystal floating above pedestal
+      const cy = -36 + Math.sin(this.time * 3 + idx * 1.8) * 2.5;
+      const col = idx === 0 ? "#38bdf8" : "#c084fc";
+      ctx.fillStyle = col;
+      ctx.shadowColor = col;
+      ctx.shadowBlur = 10 * pulse;
+      ctx.beginPath();
+      ctx.moveTo(0, cy - 9);
+      ctx.lineTo(6.5, cy);
+      ctx.lineTo(0, cy + 8);
+      ctx.lineTo(-6.5, cy);
+      ctx.closePath();
+      ctx.fill();
+      ctx.shadowBlur = 0;
+      ctx.stroke();
+
+      // Specular glint
+      ctx.fillStyle = "#ffffff";
+      ctx.beginPath();
+      ctx.arc(-1.8, cy - 2.5, 1.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    });
+  }
+
+  _drawElderShrinePagoda(ctx, halfW, ink) {
+    const pulse = 0.8 + 0.2 * Math.sin(this.time * 3.8);
+
+    // Inner shrine backdrop
+    ctx.fillStyle = "#2b1330";
+    ctx.strokeStyle = ink;
+    ctx.lineWidth = 2.8;
+    ctx.beginPath();
+    ctx.roundRect(-halfW + 6, -98, this.width - 12, 118, 6);
+    ctx.fill();
+    ctx.stroke();
+
+    // Rich crimson velvet curtains framing both sides
+    [-1, 1].forEach((side) => {
+      ctx.fillStyle = "#9f1239";
+      ctx.strokeStyle = ink;
+      ctx.lineWidth = 2.4;
+      ctx.beginPath();
+      const ox = side * (halfW - 10);
+      ctx.moveTo(ox, -96);
+      ctx.lineTo(side * 22, -96);
+      ctx.quadraticCurveTo(side * 34, -46, side * 14, 18);
+      ctx.lineTo(ox, 18);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      // Gold curtain tie-back tassel
+      ctx.fillStyle = "#fde047";
+      ctx.beginPath();
+      ctx.roundRect(side * (halfW - 22) - 4, -36, 12, 7, 3);
+      ctx.fill();
+      ctx.stroke();
+    });
+
+    // Floating Astral Amulet centerpiece inside the pagoda
+    const amY = -50 + Math.sin(this.time * 2.6) * 4;
+    if (typeof window.drawItemIcon === "function") {
+      ctx.save();
+      ctx.translate(0, amY);
+      ctx.shadowColor = "#2dd4bf";
+      ctx.shadowBlur = 16 * pulse;
+      window.drawItemIcon(ctx, "amulet", 22);
+      ctx.shadowBlur = 0;
+      ctx.restore();
+    }
+
+    // Golden down-arrow bobbing above the shrine
+    const arrowY = -146 + Math.sin(this.time * 5.2) * 5;
+    ctx.save();
+    ctx.translate(0, arrowY);
+    ctx.fillStyle = "#fde047";
+    ctx.strokeStyle = ink;
+    ctx.lineWidth = 2.4;
+    ctx.shadowColor = "rgba(253, 224, 71, 0.8)";
+    ctx.shadowBlur = 10 * pulse;
+    ctx.beginPath();
+    ctx.moveTo(0, 12);
+    ctx.lineTo(-11, -2);
+    ctx.lineTo(-5, -2);
+    ctx.lineTo(-5, -13);
+    ctx.lineTo(5, -13);
+    ctx.lineTo(5, -2);
+    ctx.lineTo(11, -2);
+    ctx.closePath();
+    ctx.fill();
+    ctx.shadowBlur = 0;
+    ctx.stroke();
+    ctx.restore();
+
+    // Ornate padlock at the lower altar center
+    ctx.save();
+    ctx.translate(0, -14);
+    ctx.strokeStyle = ink;
+    ctx.lineWidth = 2.2;
+    ctx.fillStyle = "#eab308";
+    ctx.beginPath();
+    ctx.arc(0, -10, 7, Math.PI, 0);
+    ctx.lineWidth = 4;
+    ctx.strokeStyle = ink;
+    ctx.stroke();
+    ctx.lineWidth = 2;
+    ctx.strokeStyle = "#fde047";
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.roundRect(-10, -8, 20, 16, 4);
+    ctx.fill();
+    ctx.strokeStyle = ink;
+    ctx.lineWidth = 2.2;
+    ctx.stroke();
+    ctx.fillStyle = ink;
+    ctx.beginPath();
+    ctx.arc(0, -1, 2.5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+
+    // Two-tiered curved pagoda roof
+    this._drawPagodaTier(ctx, halfW + 18, -98, 26, "#4c1d3d", ink);
+    this._drawPagodaTier(ctx, halfW - 16, -120, 22, "#6b2149", ink);
+
+    // Side pedestals & counter
+    this._drawCounter(ctx, halfW);
+    this._drawPedestals(ctx, halfW, ink);
+  }
+
+  _drawPagodaTier(ctx, spanW, baseY, height, color, ink) {
+    ctx.fillStyle = color;
+    ctx.strokeStyle = ink;
+    ctx.lineWidth = 2.8;
+    ctx.beginPath();
+    ctx.moveTo(-spanW - 10, baseY + 6);
+    ctx.quadraticCurveTo(-spanW * 0.45, baseY - height * 0.25, 0, baseY - height);
+    ctx.quadraticCurveTo(spanW * 0.45, baseY - height * 0.25, spanW + 10, baseY + 6);
+    ctx.quadraticCurveTo(0, baseY - 2, -spanW - 10, baseY + 6);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // Gold ridge trim
+    ctx.strokeStyle = "#fde047";
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(-spanW + 2, baseY + 2);
+    ctx.quadraticCurveTo(0, baseY - height * 0.65, spanW - 2, baseY + 2);
+    ctx.stroke();
   }
 
   _drawKeeper(ctx) {
@@ -224,23 +465,100 @@ class MerchantStall {
     ctx.arc(0, -2, 5.5, 0.15, Math.PI - 0.15);
     ctx.stroke();
 
-    // Inked merchant hat
-    ctx.fillStyle = "#4d2c19";
-    ctx.lineWidth = 2.2;
-    ctx.beginPath();
-    ctx.moveTo(-17, -17);
-    ctx.lineTo(0, -35);
-    ctx.lineTo(17, -17);
-    ctx.closePath();
-    ctx.fill();
-    ctx.stroke();
+    // Distinct goblin merchant role headgear & animations
+    if (this.role === "mystic") {
+      // Ornate Mystic Turban with bobbing jeweled feather
+      ctx.fillStyle = "#6d28d9";
+      ctx.strokeStyle = ink;
+      ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      ctx.ellipse(0, -21, 18, 12, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = "#a78bfa";
+      ctx.beginPath();
+      ctx.ellipse(-4, -24, 9, 5, -0.2, 0, Math.PI * 2);
+      ctx.fill();
+      // Feather & jewel clasp
+      const sway = Math.sin(this.time * 4) * 3;
+      ctx.fillStyle = "#fde047";
+      ctx.beginPath();
+      ctx.moveTo(0, -26);
+      ctx.quadraticCurveTo(6 + sway, -38, 12 + sway, -42);
+      ctx.quadraticCurveTo(2 + sway * 0.4, -34, -2, -26);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = "#38bdf8";
+      ctx.beginPath();
+      ctx.arc(0, -22, 4.2, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+    } else if (this.role === "tinker") {
+      // Brass Tinker Goggles perched on forehead
+      ctx.fillStyle = "#4d2c19";
+      ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      ctx.arc(0, -14, 15.5, Math.PI, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      [-6.5, 6.5].forEach((gx) => {
+        ctx.fillStyle = "#eab308";
+        ctx.beginPath();
+        ctx.arc(gx, -18, 5.8, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = "#38bdf8";
+        ctx.beginPath();
+        ctx.arc(gx, -18, 3.6, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = "#ffffff";
+        ctx.beginPath();
+        ctx.arc(gx - 1.2, -19.2, 1.2, 0, Math.PI * 2);
+        ctx.fill();
+      });
+    } else {
+      // Classic pointed merchant hat (Alchemist + animated magnifying glass)
+      ctx.fillStyle = "#4d2c19";
+      ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      ctx.moveTo(-17, -17);
+      ctx.lineTo(0, -35);
+      ctx.lineTo(17, -17);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
 
-    ctx.strokeStyle = "#fde047";
-    ctx.lineWidth = 2;
-    ctx.beginPath();
-    ctx.moveTo(-18, -17);
-    ctx.lineTo(18, -17);
-    ctx.stroke();
+      ctx.strokeStyle = "#fde047";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(-18, -17);
+      ctx.lineTo(18, -17);
+      ctx.stroke();
+
+      if (this.role === "alchemist") {
+        // Animated magnifying glass examining brews
+        const mx = 20 + Math.sin(this.time * 3.2) * 3;
+        const my = -4 + Math.cos(this.time * 2.5) * 3;
+        ctx.strokeStyle = ink;
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.moveTo(mx + 5, my + 6);
+        ctx.lineTo(mx + 12, my + 14);
+        ctx.stroke();
+        ctx.fillStyle = "rgba(186, 230, 253, 0.55)";
+        ctx.strokeStyle = "#fde047";
+        ctx.lineWidth = 2.6;
+        ctx.beginPath();
+        ctx.arc(mx, my, 8, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = "rgba(255, 255, 255, 0.8)";
+        ctx.beginPath();
+        ctx.arc(mx - 2.5, my - 2.5, 2.2, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
 
     ctx.restore();
   }
@@ -703,5 +1021,160 @@ class LivingNPC {
   }
 }
 
+class CollectibleLeaf {
+  /**
+   * Glowing Moonleaf Herb bush that players can harvest for +1 herb, +50 score,
+   * and +15 gold, with a visible radial regrow cooldown.
+   */
+  constructor(config = {}) {
+    this.id = config.id || `leaf_${Math.random().toString(36).slice(2, 7)}`;
+    this.x = config.x ?? 300;
+    this.y = config.y ?? 520;
+    this.interactRadius = config.interactRadius ?? 74;
+    this.regrowDuration = config.regrowDuration ?? 8.0;
+    this.cooldown = 0; // 0 = ready to harvest
+    this.time = Math.random() * 6;
+    this.playerNear = false;
+    this.hoverPulse = 0;
+  }
+
+  get isReady() {
+    return this.cooldown <= 0;
+  }
+
+  isPlayerNear(px, py) {
+    return Math.hypot(px - this.x, py - this.y) <= this.interactRadius;
+  }
+
+  /** Attempt to harvest the bush. Returns reward object or null if regrowing. */
+  harvest() {
+    if (!this.isReady) return null;
+    this.cooldown = this.regrowDuration;
+    return { item: "herb", count: 1, score: 50, gold: 15 };
+  }
+
+  update(dt, playerPos = null) {
+    const d = Math.min(0.05, Math.max(0, dt || 0));
+    this.time += d;
+
+    if (this.cooldown > 0) {
+      this.cooldown = Math.max(0, this.cooldown - d);
+    }
+
+    if (playerPos) {
+      this.playerNear = this.isPlayerNear(playerPos.x, playerPos.y);
+    }
+    const target = this.playerNear && this.isReady ? 1 : 0;
+    this.hoverPulse += (target - this.hoverPulse) * Math.min(1, d * 10);
+  }
+
+  draw(ctx) {
+    const ink = "#140c18";
+    const regrowProgress = this.isReady
+      ? 1
+      : Math.max(0, Math.min(1, 1 - this.cooldown / this.regrowDuration));
+    const sway = Math.sin(this.time * 2.8 + this.x * 0.04) * 2.2;
+    const pulse = 0.72 + 0.28 * Math.sin(this.time * 4.2 + this.x * 0.03);
+
+    ctx.save();
+    ctx.translate(this.x, this.y);
+    ctx.lineJoin = "round";
+    ctx.lineCap = "round";
+
+    // Ground shadow
+    ctx.fillStyle = "rgba(10, 6, 16, 0.45)";
+    ctx.beginPath();
+    ctx.ellipse(0, 4, 24, 9, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Glowing emerald aura when ready
+    if (this.isReady) {
+      const aura = ctx.createRadialGradient(0, -10, 4, 0, -10, 38);
+      aura.addColorStop(0, `rgba(74, 222, 128, ${(0.42 * pulse).toFixed(3)})`);
+      aura.addColorStop(1, "rgba(0, 0, 0, 0)");
+      ctx.fillStyle = aura;
+      ctx.beginPath();
+      ctx.arc(0, -10, 38, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Bush base leaves (dark ink outline + cel-shaded green)
+    ctx.strokeStyle = ink;
+    ctx.lineWidth = 2.2;
+    const bushScale = 0.52 + 0.48 * regrowProgress;
+    ctx.save();
+    ctx.scale(bushScale, bushScale);
+
+    ctx.fillStyle = this.isReady ? "#15803d" : "#1f4d35";
+    ctx.beginPath();
+    ctx.arc(-11, -5, 11, 0, Math.PI * 2);
+    ctx.arc(11, -5, 11, 0, Math.PI * 2);
+    ctx.arc(0, -12, 13, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    // Cel highlight crown
+    ctx.fillStyle = this.isReady ? "#4ade80" : "#3a7d56";
+    ctx.beginPath();
+    ctx.ellipse(-4, -15, 8, 5, -0.3, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Glowing Moonleaf herb icon on top when ready
+    if (this.isReady && typeof window.drawItemIcon === "function") {
+      ctx.save();
+      ctx.translate(sway * 0.4, -22 + Math.sin(this.time * 3.5) * 2.5);
+      window.drawItemIcon(ctx, "herb", 13);
+      ctx.restore();
+    }
+
+    ctx.restore();
+
+    // Visible regrow cooldown ring when harvested
+    if (!this.isReady) {
+      const r = 18;
+      ctx.strokeStyle = "rgba(20, 12, 24, 0.85)";
+      ctx.lineWidth = 5;
+      ctx.beginPath();
+      ctx.arc(0, -10, r, 0, Math.PI * 2);
+      ctx.stroke();
+
+      ctx.strokeStyle = "#4ade80";
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.arc(0, -10, r, -Math.PI * 0.5, -Math.PI * 0.5 + Math.PI * 2 * regrowProgress);
+      ctx.stroke();
+
+      ctx.font = '800 10px "Nunito", sans-serif';
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillStyle = "#fef3c7";
+      ctx.fillText(`${Math.ceil(this.cooldown)}s`, 0, -10);
+    }
+
+    // [E] GATHER prompt when player is nearby and ready
+    if (this.hoverPulse > 0.08 && this.isReady) {
+      ctx.save();
+      ctx.globalAlpha = this.hoverPulse;
+      ctx.translate(0, 22 + Math.sin(this.time * 6) * 2);
+      ctx.fillStyle = ink;
+      ctx.strokeStyle = "#4ade80";
+      ctx.lineWidth = 1.8;
+      ctx.beginPath();
+      ctx.roundRect(-42, -11, 84, 20, 5);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = "#bbf7d0";
+      ctx.font = '800 10px "Cinzel", Georgia, serif';
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText("[E] GATHER", 0, -1);
+      ctx.restore();
+    }
+
+    ctx.restore();
+  }
+}
+
 window.MerchantStall = MerchantStall;
 window.LivingNPC = LivingNPC;
+window.CollectibleLeaf = CollectibleLeaf;

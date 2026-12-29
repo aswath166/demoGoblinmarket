@@ -65,12 +65,14 @@ class GoblinMarketGame {
     // Entities & VFX
     this.stalls = [];
     this.shops = [];
+    this.leafBushes = [];
     this.npcs = [];
     this.props = []; // solid collision circles (cauldrons, lampposts)
     this.particles = [];
     this.floatingTexts = [];
     this.inventory = {};
     this.gold = 0;
+    this.score = 0;
     this.selectedSlot = 0;
 
     // Subtle screen shake on trade fail / rumble
@@ -442,6 +444,14 @@ class GoblinMarketGame {
       ? window.createStreetShops(this.width, this.height)
       : [];
 
+    // Glowing Moonleaf Herb bushes placed beside the veggie and fruit street shops
+    this.leafBushes = window.CollectibleLeaf
+      ? [
+          new window.CollectibleLeaf({ id: "bush_left_1", x: this.width * 0.23, y: this.height * 0.72 }),
+          new window.CollectibleLeaf({ id: "bush_right_1", x: this.width * 0.77, y: this.height * 0.72 }),
+        ]
+      : [];
+
     // Build wandering NPCs
     this.npcs = (def.npcs || []).map((n) =>
       window.LivingNPC ? new window.LivingNPC(n) : n
@@ -560,6 +570,18 @@ class GoblinMarketGame {
         }
       }
 
+      // Check if clicking a glowing Moonleaf Herb bush
+      for (const bush of this.leafBushes) {
+        if (Math.hypot(cx - bush.x, cy - (bush.y - 10)) <= 44) {
+          if (bush.isPlayerNear(this.player.x, this.player.y)) {
+            this._gatherLeaf(bush);
+          } else {
+            this.player.target = { x: bush.x, y: bush.y + 8, interactTarget: bush };
+          }
+          return;
+        }
+      }
+
       // Check if clicking a browse-only street shop directly
       for (const shop of this.shops) {
         if (Math.hypot(cx - shop.x, cy - (shop.y - 30)) <= 105) {
@@ -626,7 +648,15 @@ class GoblinMarketGame {
       return true;
     }
 
-    // 2. Otherwise check nearby browse-only street shops
+    // 2. Check nearby glowing Moonleaf Herb bushes
+    for (const bush of this.leafBushes) {
+      if (bush.isReady && bush.isPlayerNear(this.player.x, this.player.y)) {
+        this._gatherLeaf(bush);
+        return true;
+      }
+    }
+
+    // 3. Otherwise check nearby browse-only street shops
     for (const shop of this.shops) {
       if (shop.isPlayerNear(this.player.x, this.player.y)) {
         this._browseShop(shop);
@@ -681,6 +711,27 @@ class GoblinMarketGame {
         "#fb7185"
       );
     }
+  }
+
+  _gatherLeaf(bush) {
+    if (!bush || !bush.harvest) return;
+    const reward = bush.harvest();
+    if (!reward) return;
+
+    this.inventory[reward.item] = (this.inventory[reward.item] || 0) + reward.count;
+    this.score += reward.score;
+    this.gold += reward.gold;
+
+    if (this.audio && this.audio.leafPickup) this.audio.leafPickup();
+    this._spawnBurst(bush.x, bush.y - 16, "#4ade80", 14);
+    this._spawnFloatingText(
+      `+${reward.count} Herb · +${reward.gold}g · +${reward.score}pts`,
+      bush.x,
+      bush.y - 48,
+      "#bbf7d0"
+    );
+    this._checkWinCondition();
+    this._emitState();
   }
 
   _browseShop(shop) {
@@ -750,6 +801,9 @@ class GoblinMarketGame {
     }
     for (const shop of this.shops) {
       if (shop.update) shop.update(dt, this.player);
+    }
+    for (const bush of this.leafBushes) {
+      if (bush.update) bush.update(dt, this.player);
     }
     for (const npc of this.npcs) {
       if (npc.update) npc.update(dt);
@@ -848,6 +902,7 @@ class GoblinMarketGame {
         this.player.target = null;
         if (it) {
           if (this.stalls.includes(it)) this._executeTrade(it);
+          else if (this.leafBushes.includes(it)) this._gatherLeaf(it);
           else if (this.shops.includes(it)) this._browseShop(it);
           else if (this.npcs.includes(it)) this._interactNPC(it);
         }
@@ -1094,6 +1149,9 @@ class GoblinMarketGame {
     }
     for (const shop of this.shops) {
       renderables.push({ sortY: shop.y + 20, draw: () => shop.draw(ctx) });
+    }
+    for (const bush of this.leafBushes) {
+      renderables.push({ sortY: bush.y + 6, draw: () => bush.draw(ctx) });
     }
     if (this.world && this.world.drawBarrier) {
       for (const b of this.activeBarriers) {
@@ -1342,6 +1400,7 @@ class GoblinMarketGame {
       levelState: this.levelState,
       timeLeft: this.timeLeft,
       gold: this.gold,
+      score: this.score,
       inventory: { ...this.inventory },
       goal: def ? def.goal : null,
       barrierShift: this._getShiftState(),
