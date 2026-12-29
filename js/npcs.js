@@ -78,11 +78,24 @@ class MerchantStall {
   }
 
   draw(ctx) {
+    const ink = "#140c18";
     ctx.save();
     ctx.translate(this.x, this.y);
+    ctx.lineJoin = "round";
+    ctx.lineCap = "round";
 
-    // 1. Soft ground shadow
-    ctx.fillStyle = "rgba(0, 0, 0, 0.42)";
+    // 1. Warm golden lantern light pool cast by each merchant stall
+    const pool = ctx.createRadialGradient(0, 22, 12, 0, 22, this.width * 0.92);
+    pool.addColorStop(0, "rgba(255, 214, 112, 0.24)");
+    pool.addColorStop(0.55, "rgba(251, 146, 60, 0.08)");
+    pool.addColorStop(1, "rgba(0, 0, 0, 0)");
+    ctx.fillStyle = pool;
+    ctx.beginPath();
+    ctx.ellipse(0, 22, this.width * 0.92, 42, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // 1b. Crisp contact ground shadow
+    ctx.fillStyle = "rgba(10, 6, 16, 0.5)";
     ctx.beginPath();
     ctx.ellipse(0, 26, this.width * 0.56, 20, 0, 0, Math.PI * 2);
     ctx.fill();
@@ -115,11 +128,15 @@ class MerchantStall {
       ctx.restore();
     }
 
-    // 4. Timber support posts
+    // 4. Timber support posts with crisp dark ink outlines
     const halfW = this.width * 0.5;
-    ctx.fillStyle = "#2b190d";
+    ctx.fillStyle = "#4d2c19";
+    ctx.strokeStyle = ink;
+    ctx.lineWidth = 2.4;
     ctx.fillRect(-halfW + 8, -76, 9, 98);
+    ctx.strokeRect(-halfW + 8, -76, 9, 98);
     ctx.fillRect(halfW - 17, -76, 9, 98);
+    ctx.strokeRect(halfW - 17, -76, 9, 98);
 
     // 5. Merchant keeper behind counter (subtle idle bob)
     this._drawKeeper(ctx);
@@ -145,17 +162,21 @@ class MerchantStall {
   }
 
   _drawKeeper(ctx) {
+    const ink = "#140c18";
     const bob = Math.sin(this.time * 2.8 + this.x * 0.02) * 2.2;
     ctx.save();
     ctx.translate(0, -24 + bob);
+    ctx.strokeStyle = ink;
+    ctx.lineWidth = 2.2;
 
     // Cloak/shoulders
-    ctx.fillStyle = "#2e1f2d";
+    ctx.fillStyle = "#3b2338";
     ctx.beginPath();
     ctx.ellipse(0, 12, 22, 16, 0, Math.PI, Math.PI * 2);
     ctx.fill();
+    ctx.stroke();
 
-    // Goblin ears
+    // Goblin ears with ink outline
     ctx.fillStyle = this.keeperColor;
     ctx.beginPath();
     ctx.moveTo(-14, -10);
@@ -163,6 +184,7 @@ class MerchantStall {
     ctx.lineTo(-14, -2);
     ctx.closePath();
     ctx.fill();
+    ctx.stroke();
 
     ctx.beginPath();
     ctx.moveTo(14, -10);
@@ -170,37 +192,51 @@ class MerchantStall {
     ctx.lineTo(14, -2);
     ctx.closePath();
     ctx.fill();
+    ctx.stroke();
 
-    // Head
+    // Head with cel highlight
     ctx.fillStyle = this.keeperColor;
     ctx.beginPath();
     ctx.arc(0, -6, 15, 0, Math.PI * 2);
     ctx.fill();
+    ctx.fillStyle = "rgba(255, 255, 255, 0.24)";
+    ctx.beginPath();
+    ctx.ellipse(-5, -11, 6, 4, -0.4, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.beginPath();
+    ctx.arc(0, -6, 15, 0, Math.PI * 2);
+    ctx.stroke();
 
-    // Glowing merchant eyes
+    // Glowing anime merchant eyes
     ctx.fillStyle = "#fef08a";
     ctx.beginPath();
-    ctx.arc(-5, -8, 2.5, 0, Math.PI * 2);
-    ctx.arc(5, -8, 2.5, 0, Math.PI * 2);
+    ctx.arc(-5, -8, 2.8, 0, Math.PI * 2);
+    ctx.arc(5, -8, 2.8, 0, Math.PI * 2);
     ctx.fill();
+    ctx.strokeStyle = ink;
+    ctx.lineWidth = 1.2;
+    ctx.stroke();
 
     // Sly smile
-    ctx.strokeStyle = "#1a2e05";
-    ctx.lineWidth = 1.6;
+    ctx.strokeStyle = ink;
+    ctx.lineWidth = 1.8;
     ctx.beginPath();
     ctx.arc(0, -2, 5.5, 0.15, Math.PI - 0.15);
     ctx.stroke();
 
-    // Tiny merchant hat
-    ctx.fillStyle = "#3f2412";
+    // Inked merchant hat
+    ctx.fillStyle = "#4d2c19";
+    ctx.lineWidth = 2.2;
     ctx.beginPath();
     ctx.moveTo(-17, -17);
-    ctx.lineTo(0, -34);
+    ctx.lineTo(0, -35);
     ctx.lineTo(17, -17);
     ctx.closePath();
     ctx.fill();
-    ctx.strokeStyle = "#f0c975";
-    ctx.lineWidth = 1.5;
+    ctx.stroke();
+
+    ctx.strokeStyle = "#fde047";
+    ctx.lineWidth = 2;
     ctx.beginPath();
     ctx.moveTo(-18, -17);
     ctx.lineTo(18, -17);
@@ -210,22 +246,25 @@ class MerchantStall {
   }
 
   _drawCounter(ctx, halfW) {
-    // Counter front panel
-    const frontGrad = ctx.createLinearGradient(0, -10, 0, 26);
-    frontGrad.addColorStop(0, "#6d4628");
-    frontGrad.addColorStop(0.45, "#4a2d18");
-    frontGrad.addColorStop(1, "#2a180c");
-    ctx.fillStyle = frontGrad;
-    ctx.strokeStyle = "#1a0f08";
-    ctx.lineWidth = 2;
+    const ink = "#140c18";
+    // Cel-shaded wooden counter front
+    ctx.fillStyle = "#6d4628";
+    ctx.strokeStyle = ink;
+    ctx.lineWidth = 2.6;
     ctx.beginPath();
     ctx.roundRect(-halfW + 4, -8, this.width - 8, 34, 4);
     ctx.fill();
+
+    // Lower hard shadow band
+    ctx.fillStyle = "#3b2314";
+    ctx.fillRect(-halfW + 6, 12, this.width - 12, 13);
+    ctx.beginPath();
+    ctx.roundRect(-halfW + 4, -8, this.width - 8, 34, 4);
     ctx.stroke();
 
     // Horizontal wood plank grooves
-    ctx.strokeStyle = "rgba(20, 10, 4, 0.55)";
-    ctx.lineWidth = 1.5;
+    ctx.strokeStyle = "rgba(20, 12, 24, 0.65)";
+    ctx.lineWidth = 1.6;
     ctx.beginPath();
     ctx.moveTo(-halfW + 6, 4);
     ctx.lineTo(halfW - 6, 4);
@@ -233,17 +272,23 @@ class MerchantStall {
     ctx.lineTo(halfW - 6, 15);
     ctx.stroke();
 
-    // Counter tabletop slab
-    ctx.fillStyle = "#8a5a33";
-    ctx.strokeStyle = "#b9893d";
-    ctx.lineWidth = 1.5;
+    // Counter tabletop slab with warm highlight
+    ctx.fillStyle = "#9c683c";
+    ctx.strokeStyle = ink;
+    ctx.lineWidth = 2.4;
     ctx.beginPath();
     ctx.roundRect(-halfW - 2, -16, this.width + 4, 11, 3);
     ctx.fill();
+    ctx.fillStyle = "rgba(255, 232, 190, 0.28)";
+    ctx.fillRect(-halfW + 2, -14.5, this.width - 4, 3.5);
+    ctx.beginPath();
+    ctx.roundRect(-halfW - 2, -16, this.width + 4, 11, 3);
     ctx.stroke();
 
     // Brass corner studs
-    ctx.fillStyle = "#f0c975";
+    ctx.fillStyle = "#fde047";
+    ctx.strokeStyle = ink;
+    ctx.lineWidth = 1.3;
     [
       [-halfW + 10, -2],
       [halfW - 10, -2],
@@ -251,12 +296,14 @@ class MerchantStall {
       [halfW - 10, 20],
     ].forEach(([rx, ry]) => {
       ctx.beginPath();
-      ctx.arc(rx, ry, 2.3, 0, Math.PI * 2);
+      ctx.arc(rx, ry, 2.5, 0, Math.PI * 2);
       ctx.fill();
+      ctx.stroke();
     });
   }
 
   _drawAwning(ctx, halfW) {
+    const ink = "#140c18";
     const sway = Math.sin(this.time * 1.9 + this.x * 0.01) * 1.6;
     const topY = -88;
     const botY = -58 + sway * 0.4;
@@ -267,6 +314,8 @@ class MerchantStall {
 
     for (let i = 0; i < stripes; i++) {
       ctx.fillStyle = i % 2 === 0 ? this.awningColor : this.stripeColor;
+      ctx.strokeStyle = ink;
+      ctx.lineWidth = 2.2;
       ctx.beginPath();
       ctx.moveTo(startX + i * sw + 4, topY);
       ctx.lineTo(startX + (i + 1) * sw - 4 + (i === stripes - 1 ? 4 : 0), topY);
@@ -274,19 +323,41 @@ class MerchantStall {
       ctx.lineTo(startX + i * sw + sway, botY);
       ctx.closePath();
       ctx.fill();
+      ctx.stroke();
 
-      // Scalloped bottom valance
+      // Scalloped bottom valance with ink outline
       ctx.beginPath();
       ctx.arc(startX + (i + 0.5) * sw + sway, botY, sw * 0.5, 0, Math.PI);
       ctx.fill();
+      ctx.stroke();
+
+      // Cel highlight near upper edge
+      ctx.fillStyle = "rgba(255, 255, 255, 0.16)";
+      ctx.beginPath();
+      ctx.moveTo(startX + i * sw + 5, topY + 2);
+      ctx.lineTo(startX + (i + 1) * sw - 3, topY + 2);
+      ctx.lineTo(startX + (i + 1) * sw - 1 + sway * 0.3, topY + 10);
+      ctx.lineTo(startX + i * sw + 3 + sway * 0.3, topY + 10);
+      ctx.closePath();
+      ctx.fill();
     }
 
-    // Subtle wooden roof bar shadow
-    ctx.strokeStyle = "#1a0f08";
-    ctx.lineWidth = 2;
+    // Hanging warm golden stall lantern under left corner
+    const lx = startX + 16;
+    const ly = botY + 18;
+    const lh = ctx.createRadialGradient(lx, ly, 2, lx, ly, 34);
+    lh.addColorStop(0, "rgba(254, 240, 138, 0.65)");
+    lh.addColorStop(1, "rgba(0, 0, 0, 0)");
+    ctx.fillStyle = lh;
     ctx.beginPath();
-    ctx.moveTo(startX + 4, topY);
-    ctx.lineTo(-startX - 4, topY);
+    ctx.arc(lx, ly, 34, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = "#fef08a";
+    ctx.strokeStyle = ink;
+    ctx.lineWidth = 1.8;
+    ctx.beginPath();
+    ctx.roundRect(lx - 4.5, ly - 5, 9, 12, 3);
+    ctx.fill();
     ctx.stroke();
   }
 
@@ -527,31 +598,53 @@ class LivingNPC {
     ctx.translate(0, -walkBob);
     ctx.scale(this.facing, 1);
 
-    // Flowing anime-fantasy cloak body
+    // Flowing anime-fantasy cloak body with crisp dark ink outline & cel highlight
+    const ink = "#140c18";
     ctx.fillStyle = this.cloakColor;
-    ctx.strokeStyle = "rgba(255, 240, 200, 0.25)";
-    ctx.lineWidth = 1.4;
+    ctx.strokeStyle = ink;
+    ctx.lineWidth = 2.4;
     ctx.beginPath();
     ctx.moveTo(0, -34);
     ctx.lineTo(13, -4);
     ctx.quadraticCurveTo(0, 0, -13, -4);
     ctx.closePath();
     ctx.fill();
+    // Cel rim highlight on forward cloak edge
+    ctx.fillStyle = "rgba(255, 245, 220, 0.25)";
+    ctx.beginPath();
+    ctx.moveTo(0, -32);
+    ctx.lineTo(11, -5);
+    ctx.lineTo(5, -3);
+    ctx.lineTo(-1, -26);
+    ctx.closePath();
+    ctx.fill();
+    ctx.beginPath();
+    ctx.moveTo(0, -34);
+    ctx.lineTo(13, -4);
+    ctx.quadraticCurveTo(0, 0, -13, -4);
+    ctx.closePath();
     ctx.stroke();
 
-    // Head
+    // Head with crisp ink outline
     ctx.fillStyle = "#fde2c6";
     ctx.beginPath();
     ctx.arc(0, -40, 10.5, 0, Math.PI * 2);
     ctx.fill();
+    ctx.stroke();
 
-    // Hair / hood silhouette
+    // Hair / hood silhouette with anime shine band
     ctx.fillStyle = this.hairColor;
     ctx.beginPath();
     ctx.arc(-1, -42, 11, Math.PI * 0.9, Math.PI * 2.1);
     ctx.lineTo(8, -36);
     ctx.quadraticCurveTo(0, -40, -10, -34);
     ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = "rgba(255, 255, 255, 0.45)";
+    ctx.beginPath();
+    ctx.ellipse(2, -47, 4.5, 1.8, 0.2, 0, Math.PI * 2);
     ctx.fill();
 
     // Expressive eye

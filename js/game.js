@@ -1112,87 +1112,145 @@ class GoblinMarketGame {
   }
 
   _drawPlayer(ctx) {
+    const ink = "#140c18";
     const p = this.player;
     const bob = p.moving ? Math.abs(Math.sin(p.walkPhase)) * 5 : Math.sin(this.totalTime * 3) * 1.6;
     const legSwing = p.moving ? Math.sin(p.walkPhase) * 5 : 0;
 
     ctx.save();
     ctx.translate(p.x, p.y);
+    ctx.lineJoin = "round";
+    ctx.lineCap = "round";
 
-    // Ground shadow
-    ctx.fillStyle = "rgba(0, 0, 0, 0.44)";
+    // Subtle warm golden lantern glow pool around player
+    const aura = ctx.createRadialGradient(0, 0, 4, 0, 0, 56);
+    aura.addColorStop(0, "rgba(255, 220, 128, 0.22)");
+    aura.addColorStop(1, "rgba(0, 0, 0, 0)");
+    ctx.fillStyle = aura;
+    ctx.beginPath();
+    ctx.ellipse(0, 2, 56, 22, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Crisp ground shadow
+    ctx.fillStyle = "rgba(10, 6, 16, 0.5)";
     ctx.beginPath();
     ctx.ellipse(0, 2, 18, 7.5, 0, 0, Math.PI * 2);
     ctx.fill();
 
-    // Subtle player aura ring
-    ctx.strokeStyle = "rgba(255, 209, 102, 0.55)";
+    // Subtle player indicator ring
+    ctx.strokeStyle = "rgba(255, 220, 112, 0.7)";
     ctx.lineWidth = 2;
     ctx.beginPath();
     ctx.ellipse(0, 2, 22, 8.5, 0, 0, Math.PI * 2);
     ctx.stroke();
 
-    // Boots
-    ctx.fillStyle = "#29180e";
+    // Boots with ink outline
+    ctx.fillStyle = "#452616";
+    ctx.strokeStyle = ink;
+    ctx.lineWidth = 2;
     ctx.beginPath();
     ctx.ellipse(-6 + legSwing * 0.5, -2, 5, 3.2, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    ctx.beginPath();
     ctx.ellipse(6 - legSwing * 0.5, -2, 5, 3.2, 0, 0, Math.PI * 2);
     ctx.fill();
+    ctx.stroke();
 
     ctx.save();
     ctx.translate(0, -bob);
     ctx.scale(p.facing, 1);
 
-    // Anime traveler cloak (deep emerald with gold trim)
-    ctx.fillStyle = "#0f766e";
-    ctx.strokeStyle = "#ffd166";
-    ctx.lineWidth = 1.6;
+    // Cel-shaded emerald traveler cloak with crisp dark ink outline
+    ctx.fillStyle = "#0d9488";
+    ctx.strokeStyle = ink;
+    ctx.lineWidth = 2.6;
     ctx.beginPath();
     ctx.moveTo(0, -38);
     ctx.lineTo(15, -4);
     ctx.quadraticCurveTo(0, 2, -15, -4);
     ctx.closePath();
     ctx.fill();
+
+    // Back cloak shadow cel band
+    ctx.fillStyle = "#0f5c55";
+    ctx.beginPath();
+    ctx.moveTo(-2, -36);
+    ctx.lineTo(-14, -5);
+    ctx.quadraticCurveTo(-5, -1, 0, -2);
+    ctx.lineTo(-1, -24);
+    ctx.closePath();
+    ctx.fill();
+
+    // Front golden cel trim highlight
+    ctx.strokeStyle = "#fde047";
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(1, -36);
+    ctx.lineTo(13.5, -5);
+    ctx.stroke();
+
+    // Crisp outer ink outline
+    ctx.strokeStyle = ink;
+    ctx.lineWidth = 2.6;
+    ctx.beginPath();
+    ctx.moveTo(0, -38);
+    ctx.lineTo(15, -4);
+    ctx.quadraticCurveTo(0, 2, -15, -4);
+    ctx.closePath();
     ctx.stroke();
 
     // Leather satchel strap
-    ctx.strokeStyle = "#92400e";
-    ctx.lineWidth = 3;
+    ctx.strokeStyle = "#78350f";
+    ctx.lineWidth = 3.2;
     ctx.beginPath();
     ctx.moveTo(-7, -28);
     ctx.lineTo(8, -10);
     ctx.stroke();
 
-    // Head
+    // Head with crisp ink outline
     ctx.fillStyle = "#ffe5cc";
+    ctx.strokeStyle = ink;
+    ctx.lineWidth = 2.4;
     ctx.beginPath();
     ctx.arc(0, -45, 11.5, 0, Math.PI * 2);
     ctx.fill();
+    ctx.stroke();
 
-    // Hair / merchant hood
-    ctx.fillStyle = "#1e293b";
+    // Hair / merchant hood with anime cel shine
+    ctx.fillStyle = "#263248";
     ctx.beginPath();
-    ctx.arc(-1, -47, 12, Math.PI * 0.85, Math.PI * 2.15);
+    ctx.arc(-1, -47, 12.2, Math.PI * 0.84, Math.PI * 2.16);
     ctx.lineTo(10, -40);
     ctx.quadraticCurveTo(0, -46, -11, -39);
     ctx.closePath();
     ctx.fill();
+    ctx.stroke();
 
-    // Expressive eye
+    // Anime hair highlight arc
+    ctx.fillStyle = "rgba(186, 230, 253, 0.5)";
+    ctx.beginPath();
+    ctx.ellipse(2, -52, 5, 2, 0.25, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Expressive eye with glint
     ctx.fillStyle = "#0f172a";
     ctx.beginPath();
-    ctx.ellipse(5, -44, 2, 2.8, 0, 0, Math.PI * 2);
+    ctx.ellipse(5, -44, 2.2, 3, 0, 0, Math.PI * 2);
     ctx.fill();
     ctx.fillStyle = "#ffffff";
     ctx.beginPath();
-    ctx.arc(5.5, -45, 0.8, 0, Math.PI * 2);
+    ctx.arc(5.6, -45.2, 0.9, 0, Math.PI * 2);
     ctx.fill();
 
-    // Scarf tail fluttering
+    // Scarf tail fluttering with dark ink outline
     ctx.fillStyle = "#f43f5e";
+    ctx.strokeStyle = ink;
+    ctx.lineWidth = 2;
     ctx.beginPath();
-    ctx.roundRect(-12, -36, 18, 5, 2.5);
+    ctx.roundRect(-13, -36, 19, 5.5, 2.5);
     ctx.fill();
+    ctx.stroke();
 
     ctx.restore();
     ctx.restore();
@@ -1204,11 +1262,15 @@ class GoblinMarketGame {
       const alpha = Math.max(0, pt.life / pt.maxLife);
       ctx.globalAlpha = alpha;
       ctx.fillStyle = pt.color;
+      ctx.strokeStyle = "#140c18";
+      ctx.lineWidth = 1.2;
       ctx.shadowColor = pt.color;
       ctx.shadowBlur = 10;
       ctx.beginPath();
-      ctx.arc(pt.x, pt.y, pt.r * alpha + 1, 0, Math.PI * 2);
+      ctx.arc(pt.x, pt.y, pt.r * alpha + 1.2, 0, Math.PI * 2);
       ctx.fill();
+      ctx.shadowBlur = 0;
+      ctx.stroke();
     }
     ctx.restore();
   }

@@ -143,7 +143,12 @@
     </footer>
   </div>
 
-  <!-- Phase 2+: Attach main game loop script here -->
+  <!-- Game Scripts -->
+  <script src="js/audio.js"></script>
+  <script src="js/items.js"></script>
+  <script src="js/world.js"></script>
+  <script src="js/npcs.js"></script>
+  <script src="js/game.js"></script>
   <script>
     (function () {
       const modal = document.getElementById("modal-overlay");
@@ -152,11 +157,93 @@
       const closeBtn = document.getElementById("modal-close");
       const cancelBtn = document.getElementById("modal-cancel");
       const confirmBtn = document.getElementById("modal-confirm");
+      const tradeBtn = document.getElementById("btn-trade");
+      const nextDayBtn = document.getElementById("btn-next-day");
+
+      const hudDay = document.getElementById("hud-day");
+      const hudTime = document.getElementById("hud-time");
+      const hudGold = document.getElementById("hud-gold");
+      const hudRep = document.getElementById("hud-rep");
+      const toastContainer = document.getElementById("toast-container");
+      const slots = Array.from(document.querySelectorAll(".inv-slot"));
 
       const setModalOpen = (open) => {
         modal.hidden = !open;
         modal.classList.toggle("is-open", open);
       };
+
+      const showToast = (title, message, tone = "gold") => {
+        const el = document.createElement("div");
+        el.className = `wood-plaque toast toast-${tone}`;
+        el.setAttribute("role", "status");
+        el.innerHTML = `<div class="plaque-rivets" aria-hidden="true"></div><span class="toast-badge">✦</span><div class="toast-body"><strong class="toast-title"></strong><span class="toast-message"></span></div>`;
+        el.querySelector(".toast-title").textContent = title;
+        el.querySelector(".toast-message").textContent = message;
+        toastContainer.innerHTML = "";
+        toastContainer.appendChild(el);
+        requestAnimationFrame(() => el.classList.add("is-visible"));
+        setTimeout(() => {
+          el.classList.remove("is-visible");
+          setTimeout(() => el.remove(), 300);
+        }, 3200);
+      };
+
+      const syncHUD = (state) => {
+        if (!state) return;
+        hudDay.textContent = String(state.level);
+        const secs = Math.max(0, Math.ceil(state.timeLeft || 0));
+        const m = String(Math.floor(secs / 60)).padStart(2, "0");
+        const s = String(secs % 60).padStart(2, "0");
+        hudTime.textContent = `${m}:${s}`;
+        hudGold.textContent = String(state.gold ?? 0);
+        hudRep.textContent = `${state.unlockedLevel}/5`;
+
+        const entries = Object.entries(state.inventory || {});
+        slots.forEach((slot, idx) => {
+          const itemEl = slot.querySelector(".inv-item");
+          const qtyEl = slot.querySelector(".inv-qty");
+          if (idx < entries.length) {
+            const [id, qty] = entries[idx];
+            const meta = window.getItem ? window.getItem(id) : null;
+            itemEl.textContent = meta ? meta.icon : id;
+            qtyEl.textContent = qty > 1 ? String(qty) : "";
+            slot.title = meta ? `${meta.name} (${qty})` : `${id} (${qty})`;
+          } else {
+            itemEl.textContent = "";
+            qtyEl.textContent = "";
+            slot.title = `Slot ${idx + 1}`;
+          }
+        });
+      };
+
+      const game = new window.GoblinMarketGame("game-canvas", {
+        onStateChange: syncHUD,
+        onToast: showToast,
+        onLevelEnd: (result, level, unlocked) => {
+          if (result === "won") {
+            const next = Math.min(5, level + 1);
+            nextDayBtn.textContent = level < 5 ? `Level ${next}` : "Replay";
+          }
+        },
+      });
+      window.game = game;
+      game.start();
+
+      // Periodically keep timer readout crisp
+      setInterval(() => {
+        if (game.levelState === "playing") {
+          const secs = Math.max(0, Math.ceil(game.timeLeft || 0));
+          const m = String(Math.floor(secs / 60)).padStart(2, "0");
+          const s = String(secs % 60).padStart(2, "0");
+          hudTime.textContent = `${m}:${s}`;
+        }
+      }, 250);
+
+      tradeBtn.addEventListener("click", () => game.tryInteract());
+      nextDayBtn.addEventListener("click", () => {
+        const next = game.currentLevel < game.unlockedLevel ? game.currentLevel + 1 : 1;
+        game.selectLevel(next);
+      });
 
       openBtn.addEventListener("click", () => setModalOpen(true));
       menuBtn.addEventListener("click", () => setModalOpen(true));
@@ -167,9 +254,9 @@
         if (e.target === modal) setModalOpen(false);
       });
 
-      document.querySelectorAll(".inv-slot").forEach((slot) => {
+      slots.forEach((slot) => {
         slot.addEventListener("click", () => {
-          document.querySelectorAll(".inv-slot").forEach((s) => s.classList.remove("is-selected"));
+          slots.forEach((s) => s.classList.remove("is-selected"));
           slot.classList.add("is-selected");
         });
       });

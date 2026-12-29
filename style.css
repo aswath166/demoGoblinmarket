@@ -10,12 +10,13 @@
   --bg-canvas-bot: #0c080d;
 
   /* Carved Wood & Brass Palette */
-  --wood-highlight: #6d4628;
-  --wood-mid: #4a2d18;
+  --ink: #140c18;
+  --wood-highlight: #7c4f2d;
+  --wood-mid: #4e2f19;
   --wood-dark: #2c1a0e;
-  --wood-deep: #1a0f08;
-  --brass-light: #f0c975;
-  --brass-mid: #b9893d;
+  --wood-deep: #140c18;
+  --brass-light: #fde68a;
+  --brass-mid: #d49b3f;
   --brass-dark: #6b481b;
 
   /* Accent Colors */
@@ -84,16 +85,17 @@ body {
   background:
     repeating-linear-gradient(
       90deg,
-      rgba(255, 210, 150, 0.025) 0px,
-      rgba(255, 210, 150, 0.025) 3px,
+      rgba(255, 224, 150, 0.03) 0px,
+      rgba(255, 224, 150, 0.03) 3px,
       transparent 3px,
       transparent 11px
     ),
-    linear-gradient(180deg, var(--wood-highlight) 0%, var(--wood-mid) 30%, var(--wood-dark) 100%);
-  border: 2px solid var(--brass-mid);
+    linear-gradient(180deg, var(--wood-highlight) 0%, var(--wood-mid) 32%, var(--wood-dark) 100%);
+  border: 2.5px solid var(--brass-mid);
   border-radius: var(--radius-plaque);
   box-shadow:
-    0 0 0 2px var(--wood-deep),
+    0 0 0 2.5px var(--ink),
+    0 0 18px rgba(255, 200, 100, 0.12),
     var(--shadow-deep),
     var(--shadow-inset);
 }
@@ -217,10 +219,11 @@ body {
   overflow: hidden;
   border: 3px solid var(--brass-mid);
   box-shadow:
-    0 0 0 3px var(--wood-deep),
-    inset 0 0 60px rgba(0, 0, 0, 0.75),
+    0 0 0 3px var(--ink),
+    0 0 28px rgba(255, 198, 94, 0.16),
+    inset 0 0 42px rgba(20, 12, 24, 0.65),
     var(--shadow-deep);
-  background: linear-gradient(180deg, var(--bg-canvas-top) 0%, var(--bg-canvas-bot) 100%);
+  background: linear-gradient(180deg, #1b1236 0%, #0d0914 100%);
   display: flex;
   align-items: center;
   justify-content: center;
