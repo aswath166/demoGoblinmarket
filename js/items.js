@@ -1,56 +1,58 @@
 /**
- * Goblin Market — Magical Trading Items & Crisp Vector Badge Renderer
+ * Goblin Market — Magical Trading Items & Anime Cel-Shaded Vector Renderer
  * Defines all 10 core trading items with rich fantasy colors, glow effects,
- * and custom high-contrast vector canvas artwork (`drawItemIcon` + `drawItemBadge`)
- * so items look razor-sharp at any size (inventory slots, medallions, trade bubbles).
+ * and custom crisp dark-inked (`#140c18`) anime cel-shaded vector canvas art
+ * (`drawItemIcon` + `drawItemBadge`) for stalls, trade bubbles, and badges.
  */
+
+const ITEM_INK = "#140c18";
 
 const MARKET_ITEMS = {
   herb: {
     id: "herb",
-    name: "Moonleaf Herb",
+    name: "Leaf Blades",
     icon: "🌿",
     color: "#34d399",
     accent: "#bbf7d0",
     bgColor: "#0a2a1d",
-    glow: "rgba(52, 211, 153, 0.85)",
-    glowIntensity: 1.05,
+    glow: "rgba(52, 211, 153, 0.88)",
+    glowIntensity: 1.08,
     tier: 1,
     baseValue: 15,
   },
   mushroom: {
     id: "mushroom",
-    name: "Gloomcap Mushroom",
+    name: "Purple Spotted Mushroom",
     icon: "🍄",
-    color: "#e879f9",
-    accent: "#fae8ff",
-    bgColor: "#2e1042",
-    glow: "rgba(232, 121, 249, 0.88)",
-    glowIntensity: 1.1,
+    color: "#c084fc",
+    accent: "#f3e8ff",
+    bgColor: "#281040",
+    glow: "rgba(192, 132, 252, 0.9)",
+    glowIntensity: 1.12,
     tier: 1,
     baseValue: 18,
   },
   potion: {
     id: "potion",
-    name: "Crimson Potion",
+    name: "Cyan Potion",
     icon: "🧪",
-    color: "#ff4d6d",
-    accent: "#ffc2d1",
-    bgColor: "#380b19",
-    glow: "rgba(255, 77, 109, 0.9)",
-    glowIntensity: 1.2,
+    color: "#22d3ee",
+    accent: "#cffafe",
+    bgColor: "#082f3a",
+    glow: "rgba(34, 211, 238, 0.92)",
+    glowIntensity: 1.24,
     tier: 2,
     baseValue: 32,
   },
   ember: {
     id: "ember",
-    name: "Hearth Ember",
+    name: "Fiery Ember",
     icon: "🔥",
     color: "#ff8c24",
-    accent: "#fff0a6",
+    accent: "#fef08a",
     bgColor: "#3b1506",
-    glow: "rgba(255, 140, 36, 0.92)",
-    glowIntensity: 1.28,
+    glow: "rgba(255, 140, 36, 0.94)",
+    glowIntensity: 1.3,
     tier: 2,
     baseValue: 36,
   },
@@ -59,34 +61,34 @@ const MARKET_ITEMS = {
     name: "Bone Skull",
     icon: "💀",
     color: "#f1f5f9",
-    accent: "#94a3b8",
+    accent: "#cbd5e1",
     bgColor: "#1b202c",
-    glow: "rgba(226, 232, 240, 0.78)",
-    glowIntensity: 1.0,
+    glow: "rgba(226, 232, 240, 0.82)",
+    glowIntensity: 1.02,
     tier: 2,
     baseValue: 40,
   },
   gear: {
     id: "gear",
-    name: "Clockwork Gear",
+    name: "Brass Cog",
     icon: "⚙️",
     color: "#fbbf24",
     accent: "#fef3c7",
     bgColor: "#301e06",
-    glow: "rgba(251, 191, 36, 0.88)",
-    glowIntensity: 1.1,
+    glow: "rgba(251, 191, 36, 0.9)",
+    glowIntensity: 1.12,
     tier: 3,
     baseValue: 55,
   },
   rune: {
     id: "rune",
-    name: "Elder Rune",
+    name: "Blue Rune Crystal",
     icon: "ᚱ",
     color: "#38bdf8",
     accent: "#e0f2fe",
     bgColor: "#0a2540",
-    glow: "rgba(56, 189, 248, 0.92)",
-    glowIntensity: 1.32,
+    glow: "rgba(56, 189, 248, 0.94)",
+    glowIntensity: 1.34,
     tier: 3,
     baseValue: 68,
   },
@@ -104,25 +106,25 @@ const MARKET_ITEMS = {
   },
   key: {
     id: "key",
-    name: "Brass Market Key",
+    name: "Golden Astral Key",
     icon: "🗝️",
     color: "#fde047",
     accent: "#fef9c3",
     bgColor: "#332205",
-    glow: "rgba(253, 224, 71, 0.9)",
-    glowIntensity: 1.22,
+    glow: "rgba(253, 224, 71, 0.92)",
+    glowIntensity: 1.26,
     tier: 4,
     baseValue: 110,
   },
   amulet: {
     id: "amulet",
-    name: "Astral Amulet",
+    name: "Starlight Amulet",
     icon: "🧿",
     color: "#2dd4bf",
     accent: "#ccfbf1",
     bgColor: "#072f2c",
-    glow: "rgba(45, 212, 191, 0.95)",
-    glowIntensity: 1.4,
+    glow: "rgba(45, 212, 191, 0.96)",
+    glowIntensity: 1.42,
     tier: 5,
     baseValue: 160,
   },
@@ -140,465 +142,722 @@ function getItem(itemOrId) {
 }
 
 /**
- * Draw crisp custom vector artwork for a trading item centered at (0, 0).
+ * Helper: tiny 4-point anime sparkle glint.
+ */
+function _drawSparkle(ctx, x, y, r, color = "#ffffff") {
+  ctx.save();
+  ctx.fillStyle = color;
+  ctx.beginPath();
+  ctx.moveTo(x, y - r);
+  ctx.lineTo(x + r * 0.28, y - r * 0.28);
+  ctx.lineTo(x + r, y);
+  ctx.lineTo(x + r * 0.28, y + r * 0.28);
+  ctx.lineTo(x, y + r);
+  ctx.lineTo(x - r * 0.28, y + r * 0.28);
+  ctx.lineTo(x - r, y);
+  ctx.lineTo(x - r * 0.28, y - r * 0.28);
+  ctx.closePath();
+  ctx.fill();
+  ctx.restore();
+}
+
+/**
+ * Draw crisp custom anime cel-shaded vector artwork for a trading item
+ * centered at (0, 0). Uses `#140c18` dark ink outlines and two-tone cel bands.
  * @param {CanvasRenderingContext2D} ctx
  * @param {string} id - Item key
  * @param {number} s - Half-size / drawing radius
  */
 function drawItemIcon(ctx, id, s) {
+  const inkW = Math.max(1.6, s * 0.095);
   ctx.save();
   ctx.lineJoin = "round";
   ctx.lineCap = "round";
+  ctx.strokeStyle = ITEM_INK;
 
   switch (id) {
+    // 1. Leaf Blades (sharp twin/triple cel-shaded emerald blades)
     case "herb": {
-      // Stem
-      ctx.strokeStyle = "#16a34a";
-      ctx.lineWidth = Math.max(2, s * 0.14);
-      ctx.beginPath();
-      ctx.moveTo(-s * 0.55, s * 0.62);
-      ctx.quadraticCurveTo(0, s * 0.05, s * 0.5, -s * 0.58);
-      ctx.stroke();
-
-      const drawLeaf = (lx, ly, angle, rx, ry, c1, c2) => {
+      const drawBlade = (lx, ly, angle, len, wid, baseCol, shadeCol, hiCol) => {
         ctx.save();
         ctx.translate(lx, ly);
         ctx.rotate(angle);
-        const lg = ctx.createLinearGradient(-rx, 0, rx, 0);
-        lg.addColorStop(0, c1);
-        lg.addColorStop(1, c2);
-        ctx.fillStyle = lg;
-        ctx.strokeStyle = "#052e16";
-        ctx.lineWidth = Math.max(1.2, s * 0.07);
+
+        // Main leaf blade silhouette
+        ctx.fillStyle = baseCol;
         ctx.beginPath();
-        ctx.moveTo(-rx, 0);
-        ctx.quadraticCurveTo(0, -ry, rx, 0);
-        ctx.quadraticCurveTo(0, ry, -rx, 0);
+        ctx.moveTo(-len * 0.45, 0);
+        ctx.quadraticCurveTo(-len * 0.05, -wid, len * 0.55, 0);
+        ctx.quadraticCurveTo(-len * 0.05, wid * 0.92, -len * 0.45, 0);
         ctx.closePath();
         ctx.fill();
+
+        // Lower cel shadow band
+        ctx.fillStyle = shadeCol;
+        ctx.beginPath();
+        ctx.moveTo(-len * 0.45, 0);
+        ctx.quadraticCurveTo(-len * 0.05, wid * 0.92, len * 0.55, 0);
+        ctx.lineTo(len * 0.22, wid * 0.06);
+        ctx.lineTo(-len * 0.45, 0);
+        ctx.closePath();
+        ctx.fill();
+
+        // Upper cel specular slash
+        ctx.fillStyle = hiCol;
+        ctx.beginPath();
+        ctx.ellipse(-len * 0.02, -wid * 0.28, len * 0.28, wid * 0.16, -0.08, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Crisp dark ink outline
+        ctx.strokeStyle = ITEM_INK;
+        ctx.lineWidth = inkW;
+        ctx.beginPath();
+        ctx.moveTo(-len * 0.45, 0);
+        ctx.quadraticCurveTo(-len * 0.05, -wid, len * 0.55, 0);
+        ctx.quadraticCurveTo(-len * 0.05, wid * 0.92, -len * 0.45, 0);
+        ctx.closePath();
         ctx.stroke();
 
-        // Bright vein
-        ctx.strokeStyle = "#dcfce7";
-        ctx.lineWidth = Math.max(0.8, s * 0.05);
+        // Bright central leaf vein
+        ctx.strokeStyle = "#ecfdf5";
+        ctx.lineWidth = Math.max(0.9, s * 0.05);
         ctx.beginPath();
-        ctx.moveTo(-rx * 0.65, 0);
-        ctx.lineTo(rx * 0.62, 0);
+        ctx.moveTo(-len * 0.36, 0);
+        ctx.lineTo(len * 0.36, 0);
         ctx.stroke();
+
         ctx.restore();
       };
 
-      drawLeaf(-s * 0.25, s * 0.12, -1.05, s * 0.42, s * 0.28, "#10b981", "#86efac");
-      drawLeaf(s * 0.22, s * 0.04, 0.35, s * 0.44, s * 0.28, "#059669", "#4ade80");
-      drawLeaf(s * 0.32, -s * 0.4, -0.78, s * 0.42, s * 0.25, "#34d399", "#bbf7d0");
+      // Curved stem
+      ctx.strokeStyle = ITEM_INK;
+      ctx.lineWidth = inkW * 1.45;
+      ctx.beginPath();
+      ctx.moveTo(-s * 0.45, s * 0.65);
+      ctx.quadraticCurveTo(-s * 0.05, s * 0.1, s * 0.08, -s * 0.15);
+      ctx.stroke();
+
+      ctx.strokeStyle = "#16a34a";
+      ctx.lineWidth = Math.max(1.2, s * 0.075);
+      ctx.stroke();
+
+      drawBlade(-s * 0.28, s * 0.08, -1.92, s * 0.95, s * 0.34, "#10b981", "#047857", "#86efac");
+      drawBlade(s * 0.28, s * 0.12, -0.45, s * 0.98, s * 0.35, "#34d399", "#059669", "#bbf7d0");
+      drawBlade(s * 0.04, -s * 0.26, -1.18, s * 1.08, s * 0.36, "#4ade80", "#16a34a", "#dcfce7");
+      _drawSparkle(ctx, s * 0.4, -s * 0.48, s * 0.16, "#dcfce7");
       break;
     }
 
+    // 2. Purple Spotted Mushroom
     case "mushroom": {
-      // Cream stem
-      const stemGrad = ctx.createLinearGradient(-s * 0.25, 0, s * 0.25, 0);
-      stemGrad.addColorStop(0, "#cbd5e1");
-      stemGrad.addColorStop(0.5, "#fffbeb");
-      stemGrad.addColorStop(1, "#e2e8f0");
-      ctx.fillStyle = stemGrad;
-      ctx.strokeStyle = "#3b0764";
-      ctx.lineWidth = Math.max(1.2, s * 0.08);
+      // Plump cel-shaded stem
+      ctx.fillStyle = "#fef3c7";
+      ctx.strokeStyle = ITEM_INK;
+      ctx.lineWidth = inkW;
       ctx.beginPath();
-      ctx.roundRect(-s * 0.24, s * 0.02, s * 0.48, s * 0.64, s * 0.16);
+      ctx.roundRect(-s * 0.26, s * 0.02, s * 0.52, s * 0.66, s * 0.18);
+      ctx.fill();
+
+      // Stem right-side cel shadow band
+      ctx.fillStyle = "#d6c3a5";
+      ctx.beginPath();
+      ctx.roundRect(s * 0.02, s * 0.04, s * 0.22, s * 0.62, [0, s * 0.16, s * 0.16, 0]);
+      ctx.fill();
+
+      ctx.beginPath();
+      ctx.roundRect(-s * 0.26, s * 0.02, s * 0.52, s * 0.66, s * 0.18);
+      ctx.stroke();
+
+      // Under-cap gill crescent
+      ctx.fillStyle = "#4c1d95";
+      ctx.beginPath();
+      ctx.ellipse(0, s * 0.08, s * 0.68, s * 0.16, 0, 0, Math.PI * 2);
       ctx.fill();
       ctx.stroke();
 
-      // Vibrant glowing violet-magenta cap
-      const capGrad = ctx.createRadialGradient(-s * 0.2, -s * 0.35, s * 0.08, 0, -s * 0.08, s * 0.85);
-      capGrad.addColorStop(0, "#f5d0fe");
-      capGrad.addColorStop(0.35, "#e879f9");
-      capGrad.addColorStop(0.75, "#9333ea");
-      capGrad.addColorStop(1, "#581c87");
-      ctx.fillStyle = capGrad;
+      // Vibrant purple mushroom cap
+      ctx.fillStyle = "#9333ea";
       ctx.beginPath();
       ctx.arc(0, s * 0.06, s * 0.72, Math.PI, Math.PI * 2);
-      ctx.quadraticCurveTo(0, s * 0.26, -s * 0.72, s * 0.06);
+      ctx.quadraticCurveTo(0, s * 0.22, -s * 0.72, s * 0.06);
       ctx.closePath();
       ctx.fill();
+
+      // Right-side deep violet cel shadow
+      ctx.fillStyle = "#6b21a8";
+      ctx.beginPath();
+      ctx.moveTo(s * 0.08, -s * 0.65);
+      ctx.arc(0, s * 0.06, s * 0.71, -Math.PI * 0.45, 0);
+      ctx.quadraticCurveTo(s * 0.35, s * 0.16, s * 0.02, s * 0.14);
+      ctx.closePath();
+      ctx.fill();
+
+      // Hard upper-left cel highlight crescent
+      ctx.fillStyle = "#d8b4fe";
+      ctx.beginPath();
+      ctx.ellipse(-s * 0.24, -s * 0.36, s * 0.28, s * 0.12, -0.55, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Crisp ink outline on cap
+      ctx.strokeStyle = ITEM_INK;
+      ctx.lineWidth = inkW;
+      ctx.beginPath();
+      ctx.arc(0, s * 0.06, s * 0.72, Math.PI, Math.PI * 2);
+      ctx.quadraticCurveTo(0, s * 0.22, -s * 0.72, s * 0.06);
+      ctx.closePath();
       ctx.stroke();
 
-      // Luminous spots
-      ctx.fillStyle = "#fae8ff";
+      // Luminous inked spots
       [
-        [-s * 0.32, -s * 0.2, s * 0.13],
-        [s * 0.26, -s * 0.24, s * 0.15],
-        [-s * 0.02, -s * 0.44, s * 0.11],
+        [-s * 0.38, -s * 0.18, s * 0.13],
+        [s * 0.3, -s * 0.22, s * 0.15],
+        [-s * 0.02, -s * 0.46, s * 0.11],
       ].forEach(([sx, sy, sr]) => {
+        ctx.fillStyle = "#fae8ff";
+        ctx.strokeStyle = ITEM_INK;
+        ctx.lineWidth = Math.max(1, s * 0.055);
         ctx.beginPath();
         ctx.arc(sx, sy, sr, 0, Math.PI * 2);
         ctx.fill();
+        ctx.stroke();
+      });
+      _drawSparkle(ctx, -s * 0.48, -s * 0.52, s * 0.14, "#f5d0fe");
+      break;
+    }
+
+    // 3. Cyan Potion (anime corked round glass flask with cel-shaded cyan brew)
+    case "potion": {
+      // Cork stopper
+      ctx.fillStyle = "#d97706";
+      ctx.strokeStyle = ITEM_INK;
+      ctx.lineWidth = inkW;
+      ctx.beginPath();
+      ctx.roundRect(-s * 0.19, -s * 0.8, s * 0.38, s * 0.26, s * 0.06);
+      ctx.fill();
+      ctx.fillStyle = "#92400e";
+      ctx.fillRect(s * 0.02, -s * 0.78, s * 0.15, s * 0.22);
+      ctx.beginPath();
+      ctx.roundRect(-s * 0.19, -s * 0.8, s * 0.38, s * 0.26, s * 0.06);
+      ctx.stroke();
+
+      // Glass bottle neck
+      ctx.fillStyle = "#cffafe";
+      ctx.beginPath();
+      ctx.roundRect(-s * 0.24, -s * 0.56, s * 0.48, s * 0.26, s * 0.06);
+      ctx.fill();
+      ctx.stroke();
+
+      // Glass bulb background
+      ctx.fillStyle = "#164e63";
+      ctx.beginPath();
+      ctx.arc(0, s * 0.15, s * 0.58, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Clipped glowing cyan potion liquid with cel bands
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(0, s * 0.15, s * 0.52, 0, Math.PI * 2);
+      ctx.clip();
+
+      ctx.fillStyle = "#06b6d4";
+      ctx.fillRect(-s * 0.6, -s * 0.04, s * 1.2, s * 0.82);
+
+      // Lower deep teal cel shadow
+      ctx.fillStyle = "#0e7490";
+      ctx.beginPath();
+      ctx.ellipse(s * 0.14, s * 0.48, s * 0.52, s * 0.32, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Bright glowing meniscus band
+      ctx.fillStyle = "#a5f3fc";
+      ctx.beginPath();
+      ctx.ellipse(0, -s * 0.02, s * 0.5, s * 0.11, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Rising tiny bubbles inside potion
+      ctx.fillStyle = "#ecfeff";
+      ctx.beginPath();
+      ctx.arc(-s * 0.16, s * 0.24, s * 0.075, 0, Math.PI * 2);
+      ctx.arc(s * 0.14, s * 0.14, s * 0.055, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+
+      // Crisp glass outer ink outline + bright inner rim
+      ctx.strokeStyle = "#ecfeff";
+      ctx.lineWidth = Math.max(1.2, s * 0.06);
+      ctx.beginPath();
+      ctx.arc(0, s * 0.15, s * 0.5, Math.PI * 1.12, Math.PI * 1.5);
+      ctx.stroke();
+
+      ctx.strokeStyle = ITEM_INK;
+      ctx.lineWidth = inkW;
+      ctx.beginPath();
+      ctx.arc(0, s * 0.15, s * 0.58, 0, Math.PI * 2);
+      ctx.stroke();
+
+      // Anime curved glass specular shine pill
+      ctx.fillStyle = "#ffffff";
+      ctx.beginPath();
+      ctx.ellipse(-s * 0.28, -s * 0.06, s * 0.1, s * 0.18, 0.55, 0, Math.PI * 2);
+      ctx.fill();
+      _drawSparkle(ctx, s * 0.48, -s * 0.34, s * 0.16, "#cffafe");
+      break;
+    }
+
+    // 4. Fiery Ember (layered cel-shaded anime flame)
+    case "ember": {
+      const drawFlamePath = (scaleX, scaleY, yOff) => {
+        ctx.beginPath();
+        ctx.moveTo(0, -s * 0.82 * scaleY + yOff);
+        ctx.bezierCurveTo(
+          s * 0.34 * scaleX,
+          -s * 0.42 * scaleY + yOff,
+          s * 0.72 * scaleX,
+          -s * 0.04 * scaleY + yOff,
+          s * 0.56 * scaleX,
+          s * 0.38 * scaleY + yOff
+        );
+        ctx.quadraticCurveTo(0, s * 0.86 * scaleY + yOff, -s * 0.56 * scaleX, s * 0.38 * scaleY + yOff);
+        ctx.bezierCurveTo(
+          -s * 0.72 * scaleX,
+          -s * 0.04 * scaleY + yOff,
+          -s * 0.34 * scaleX,
+          -s * 0.42 * scaleY + yOff,
+          0,
+          -s * 0.82 * scaleY + yOff
+        );
+        ctx.closePath();
+      };
+
+      // Outer crimson-orange flame tongue
+      ctx.fillStyle = "#ea580c";
+      drawFlamePath(1, 1, 0);
+      ctx.fill();
+
+      // Side flame shadow band
+      ctx.fillStyle = "#b91c1c";
+      ctx.beginPath();
+      ctx.moveTo(s * 0.08, -s * 0.6);
+      ctx.bezierCurveTo(s * 0.62, -s * 0.08, s * 0.58, s * 0.38, s * 0.02, s * 0.66);
+      ctx.quadraticCurveTo(s * 0.28, s * 0.32, s * 0.08, -s * 0.6);
+      ctx.closePath();
+      ctx.fill();
+
+      // Crisp dark ink outer contour
+      ctx.strokeStyle = ITEM_INK;
+      ctx.lineWidth = inkW;
+      drawFlamePath(1, 1, 0);
+      ctx.stroke();
+
+      // Mid golden-amber flame cel band
+      ctx.fillStyle = "#facc15";
+      drawFlamePath(0.66, 0.68, s * 0.14);
+      ctx.fill();
+
+      // Inner white-hot core
+      ctx.fillStyle = "#fffbeb";
+      drawFlamePath(0.36, 0.42, s * 0.28);
+      ctx.fill();
+
+      // Floating ember sparks
+      ctx.fillStyle = "#fde047";
+      ctx.strokeStyle = ITEM_INK;
+      ctx.lineWidth = Math.max(0.9, s * 0.05);
+      [
+        [-s * 0.48, -s * 0.44, s * 0.085],
+        [s * 0.46, -s * 0.5, s * 0.07],
+      ].forEach(([ex, ey, er]) => {
+        ctx.beginPath();
+        ctx.arc(ex, ey, er, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
       });
       break;
     }
 
-    case "potion": {
-      // Cork stopper
-      ctx.fillStyle = "#d97706";
-      ctx.strokeStyle = "#451a03";
-      ctx.lineWidth = Math.max(1.2, s * 0.07);
-      ctx.beginPath();
-      ctx.roundRect(-s * 0.18, -s * 0.78, s * 0.36, s * 0.24, s * 0.06);
-      ctx.fill();
-      ctx.stroke();
-
-      // Glass bottle neck
-      ctx.fillStyle = "rgba(224, 242, 254, 0.35)";
-      ctx.strokeStyle = "#e0f2fe";
-      ctx.lineWidth = Math.max(1.2, s * 0.07);
-      ctx.beginPath();
-      ctx.roundRect(-s * 0.22, -s * 0.56, s * 0.44, s * 0.26, s * 0.05);
-      ctx.fill();
-      ctx.stroke();
-
-      // Round glass bulb
-      ctx.fillStyle = "rgba(255, 228, 230, 0.22)";
-      ctx.beginPath();
-      ctx.arc(0, s * 0.14, s * 0.58, 0, Math.PI * 2);
-      ctx.fill();
-
-      // Glowing ruby liquid inside
-      ctx.save();
-      ctx.beginPath();
-      ctx.arc(0, s * 0.14, s * 0.51, 0, Math.PI * 2);
-      ctx.clip();
-      const liq = ctx.createRadialGradient(-s * 0.15, s * 0.05, s * 0.08, 0, s * 0.25, s * 0.65);
-      liq.addColorStop(0, "#fecdd3");
-      liq.addColorStop(0.35, "#ff4d6d");
-      liq.addColorStop(1, "#9f1239");
-      ctx.fillStyle = liq;
-      ctx.fillRect(-s * 0.6, -s * 0.04, s * 1.2, s * 0.8);
-      // Liquid meniscus highlight
-      ctx.fillStyle = "rgba(255, 255, 255, 0.55)";
-      ctx.beginPath();
-      ctx.ellipse(0, -s * 0.02, s * 0.48, s * 0.09, 0, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.restore();
-
-      // Crisp glass rim
-      ctx.strokeStyle = "#fff1f2";
-      ctx.lineWidth = Math.max(1.3, s * 0.08);
-      ctx.beginPath();
-      ctx.arc(0, s * 0.14, s * 0.58, 0, Math.PI * 2);
-      ctx.stroke();
-
-      // Glass curved reflection
-      ctx.strokeStyle = "rgba(255, 255, 255, 0.8)";
-      ctx.lineWidth = Math.max(1.2, s * 0.09);
-      ctx.beginPath();
-      ctx.arc(0, s * 0.14, s * 0.4, Math.PI * 1.12, Math.PI * 1.48);
-      ctx.stroke();
-      break;
-    }
-
-    case "ember": {
-      // Outer flame
-      const outer = ctx.createLinearGradient(0, -s * 0.78, 0, s * 0.72);
-      outer.addColorStop(0, "#fde047");
-      outer.addColorStop(0.42, "#fb923c");
-      outer.addColorStop(1, "#dc2626");
-      ctx.fillStyle = outer;
-      ctx.strokeStyle = "#450a0a";
-      ctx.lineWidth = Math.max(1.2, s * 0.06);
-      ctx.beginPath();
-      ctx.moveTo(0, -s * 0.78);
-      ctx.bezierCurveTo(s * 0.35, -s * 0.38, s * 0.68, -s * 0.05, s * 0.54, s * 0.36);
-      ctx.arc(0, s * 0.24, s * 0.55, 0.22, Math.PI - 0.22);
-      ctx.bezierCurveTo(-s * 0.68, -s * 0.05, -s * 0.32, -s * 0.35, 0, -s * 0.78);
-      ctx.closePath();
-      ctx.fill();
-      ctx.stroke();
-
-      // Inner blazing core
-      const inner = ctx.createLinearGradient(0, -s * 0.22, 0, s * 0.62);
-      inner.addColorStop(0, "#ffffff");
-      inner.addColorStop(0.55, "#fef08a");
-      inner.addColorStop(1, "#fb923c");
-      ctx.fillStyle = inner;
-      ctx.beginPath();
-      ctx.moveTo(0, -s * 0.26);
-      ctx.bezierCurveTo(s * 0.28, s * 0.05, s * 0.36, s * 0.34, s * 0.22, s * 0.52);
-      ctx.quadraticCurveTo(0, s * 0.68, -s * 0.22, s * 0.52);
-      ctx.bezierCurveTo(-s * 0.36, s * 0.34, -s * 0.28, s * 0.05, 0, -s * 0.26);
-      ctx.closePath();
-      ctx.fill();
-      break;
-    }
-
+    // 5. Bone Skull (crisp inked ivory skull with cel shadow & eerie glint)
     case "skull": {
-      const bone = ctx.createRadialGradient(-s * 0.18, -s * 0.26, s * 0.1, 0, 0, s * 0.8);
-      bone.addColorStop(0, "#ffffff");
-      bone.addColorStop(0.65, "#e2e8f0");
-      bone.addColorStop(1, "#94a3b8");
-      ctx.fillStyle = bone;
-      ctx.strokeStyle = "#0f172a";
-      ctx.lineWidth = Math.max(1.4, s * 0.08);
-
-      // Cranium + jaw
+      // Base bone fill
+      ctx.fillStyle = "#f8fafc";
       ctx.beginPath();
-      ctx.arc(0, -s * 0.12, s * 0.56, Math.PI * 0.82, Math.PI * 2.18);
-      ctx.lineTo(s * 0.32, s * 0.56);
-      ctx.lineTo(-s * 0.32, s * 0.56);
+      ctx.arc(0, -s * 0.12, s * 0.58, Math.PI * 0.82, Math.PI * 2.18);
+      ctx.lineTo(s * 0.34, s * 0.56);
+      ctx.quadraticCurveTo(0, s * 0.68, -s * 0.34, s * 0.56);
       ctx.closePath();
       ctx.fill();
+
+      // Right-side cool slate cel shadow band
+      ctx.fillStyle = "#cbd5e1";
+      ctx.beginPath();
+      ctx.arc(0, -s * 0.12, s * 0.57, -Math.PI * 0.38, Math.PI * 0.38);
+      ctx.lineTo(s * 0.32, s * 0.55);
+      ctx.quadraticCurveTo(s * 0.08, s * 0.62, s * 0.02, s * 0.52);
+      ctx.quadraticCurveTo(s * 0.26, s * 0.04, s * 0.1, -s * 0.62);
+      ctx.closePath();
+      ctx.fill();
+
+      // Upper-left bright specular bone patch
+      ctx.fillStyle = "#ffffff";
+      ctx.beginPath();
+      ctx.ellipse(-s * 0.22, -s * 0.36, s * 0.22, s * 0.11, -0.5, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Crisp dark ink outline
+      ctx.strokeStyle = ITEM_INK;
+      ctx.lineWidth = inkW;
+      ctx.beginPath();
+      ctx.arc(0, -s * 0.12, s * 0.58, Math.PI * 0.82, Math.PI * 2.18);
+      ctx.lineTo(s * 0.34, s * 0.56);
+      ctx.quadraticCurveTo(0, s * 0.68, -s * 0.34, s * 0.56);
+      ctx.closePath();
       ctx.stroke();
 
-      // Eye sockets
-      ctx.fillStyle = "#0f172a";
+      // Dark eye sockets
+      ctx.fillStyle = ITEM_INK;
       ctx.beginPath();
       ctx.ellipse(-s * 0.22, -s * 0.06, s * 0.16, s * 0.19, -0.1, 0, Math.PI * 2);
       ctx.ellipse(s * 0.22, -s * 0.06, s * 0.16, s * 0.19, 0.1, 0, Math.PI * 2);
       ctx.fill();
 
-      // Tiny ghostly eye pinpoints
+      // Ghostly cyan anime eye pinpoints
       ctx.fillStyle = "#38bdf8";
       ctx.beginPath();
-      ctx.arc(-s * 0.22, -s * 0.06, s * 0.055, 0, Math.PI * 2);
-      ctx.arc(s * 0.22, -s * 0.06, s * 0.055, 0, Math.PI * 2);
+      ctx.arc(-s * 0.22, -s * 0.05, s * 0.058, 0, Math.PI * 2);
+      ctx.arc(s * 0.22, -s * 0.05, s * 0.058, 0, Math.PI * 2);
       ctx.fill();
 
-      // Nose triangle
-      ctx.fillStyle = "#0f172a";
+      // Nose cavity
+      ctx.fillStyle = ITEM_INK;
       ctx.beginPath();
       ctx.moveTo(0, s * 0.1);
-      ctx.lineTo(s * 0.09, s * 0.26);
-      ctx.lineTo(-s * 0.09, s * 0.26);
+      ctx.lineTo(s * 0.095, s * 0.26);
+      ctx.lineTo(-s * 0.095, s * 0.26);
       ctx.closePath();
       ctx.fill();
 
       // Teeth notches
-      ctx.strokeStyle = "#334155";
-      ctx.lineWidth = Math.max(1, s * 0.065);
-      [-s * 0.13, 0, s * 0.13].forEach((tx) => {
+      ctx.strokeStyle = ITEM_INK;
+      ctx.lineWidth = Math.max(1.2, s * 0.065);
+      [-s * 0.14, 0, s * 0.14].forEach((tx) => {
         ctx.beginPath();
         ctx.moveTo(tx, s * 0.4);
-        ctx.lineTo(tx, s * 0.56);
+        ctx.lineTo(tx, s * 0.6);
         ctx.stroke();
       });
       break;
     }
 
+    // 6. Brass Cog (cel-shaded golden-brass toothed gear)
     case "gear": {
       const teeth = 8;
-      const outerR = s * 0.72;
-      const innerR = s * 0.52;
-      const brass = ctx.createRadialGradient(-s * 0.2, -s * 0.22, s * 0.1, 0, 0, outerR);
-      brass.addColorStop(0, "#fef08a");
-      brass.addColorStop(0.5, "#f59e0b");
-      brass.addColorStop(1, "#b45309");
+      const outerR = s * 0.74;
+      const innerR = s * 0.53;
 
-      ctx.fillStyle = brass;
-      ctx.strokeStyle = "#451a03";
-      ctx.lineWidth = Math.max(1.2, s * 0.07);
+      const buildGearPath = () => {
+        ctx.beginPath();
+        for (let i = 0; i < teeth; i++) {
+          const a0 = (i / teeth) * Math.PI * 2;
+          const a1 = ((i + 0.28) / teeth) * Math.PI * 2;
+          const a2 = ((i + 0.5) / teeth) * Math.PI * 2;
+          const a3 = ((i + 0.78) / teeth) * Math.PI * 2;
+          if (i === 0) ctx.moveTo(Math.cos(a0) * innerR, Math.sin(a0) * innerR);
+          else ctx.lineTo(Math.cos(a0) * innerR, Math.sin(a0) * innerR);
+          ctx.lineTo(Math.cos(a1) * outerR, Math.sin(a1) * outerR);
+          ctx.lineTo(Math.cos(a2) * outerR, Math.sin(a2) * outerR);
+          ctx.lineTo(Math.cos(a3) * innerR, Math.sin(a3) * innerR);
+        }
+        ctx.closePath();
+      };
+
+      // Warm brass base
+      ctx.fillStyle = "#f59e0b";
+      buildGearPath();
+      ctx.fill();
+
+      // Lower-right bronze cel shadow crescent
+      ctx.fillStyle = "#b45309";
       ctx.beginPath();
-      for (let i = 0; i < teeth; i++) {
-        const a0 = (i / teeth) * Math.PI * 2;
-        const a1 = ((i + 0.28) / teeth) * Math.PI * 2;
-        const a2 = ((i + 0.5) / teeth) * Math.PI * 2;
-        const a3 = ((i + 0.78) / teeth) * Math.PI * 2;
-        if (i === 0) ctx.moveTo(Math.cos(a0) * innerR, Math.sin(a0) * innerR);
-        else ctx.lineTo(Math.cos(a0) * innerR, Math.sin(a0) * innerR);
-        ctx.lineTo(Math.cos(a1) * outerR, Math.sin(a1) * outerR);
-        ctx.lineTo(Math.cos(a2) * outerR, Math.sin(a2) * outerR);
-        ctx.lineTo(Math.cos(a3) * innerR, Math.sin(a3) * innerR);
-      }
+      ctx.arc(0, 0, innerR, -0.25, Math.PI * 0.85);
+      ctx.lineTo(0, 0);
       ctx.closePath();
       ctx.fill();
+
+      // Crisp dark ink outline
+      ctx.strokeStyle = ITEM_INK;
+      ctx.lineWidth = inkW;
+      buildGearPath();
       ctx.stroke();
 
-      // Inner recessed ring
-      ctx.fillStyle = "#3b2307";
+      // Inner gold ring highlight
+      ctx.strokeStyle = "#fef08a";
+      ctx.lineWidth = Math.max(1.4, s * 0.085);
       ctx.beginPath();
-      ctx.arc(0, 0, s * 0.28, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.strokeStyle = "#fde68a";
-      ctx.lineWidth = Math.max(1, s * 0.06);
+      ctx.arc(0, 0, s * 0.4, Math.PI * 0.92, Math.PI * 1.72);
       ctx.stroke();
+
+      // Center recessed hub
+      ctx.fillStyle = "#29180e";
+      ctx.strokeStyle = ITEM_INK;
+      ctx.lineWidth = inkW;
+      ctx.beginPath();
+      ctx.arc(0, 0, s * 0.25, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      // Brass rim inside hub
+      ctx.strokeStyle = "#fde68a";
+      ctx.lineWidth = Math.max(1, s * 0.05);
+      ctx.beginPath();
+      ctx.arc(0, 0, s * 0.2, 0, Math.PI * 2);
+      ctx.stroke();
+
+      // Tiny rivets around plate
+      ctx.fillStyle = "#fef3c7";
+      for (let i = 0; i < 4; i++) {
+        const a = (i / 4) * Math.PI * 2 + Math.PI * 0.25;
+        ctx.beginPath();
+        ctx.arc(Math.cos(a) * s * 0.39, Math.sin(a) * s * 0.39, s * 0.045, 0, Math.PI * 2);
+        ctx.fill();
+      }
       break;
     }
 
+    // 7. Blue Rune Crystal (faceted sapphire crystal with glowing Raido rune)
     case "rune": {
-      // Engraved slate tablet
-      const stone = ctx.createLinearGradient(-s * 0.5, -s * 0.7, s * 0.5, s * 0.7);
-      stone.addColorStop(0, "#1e3a5f");
-      stone.addColorStop(1, "#0f172a");
-      ctx.fillStyle = stone;
-      ctx.strokeStyle = "#7dd3fc";
-      ctx.lineWidth = Math.max(1.4, s * 0.08);
+      // Right darker facet
+      ctx.fillStyle = "#0284c7";
       ctx.beginPath();
-      ctx.moveTo(0, -s * 0.76);
-      ctx.lineTo(s * 0.56, -s * 0.34);
-      ctx.lineTo(s * 0.48, s * 0.58);
-      ctx.lineTo(0, s * 0.74);
-      ctx.lineTo(-s * 0.48, s * 0.58);
-      ctx.lineTo(-s * 0.56, -s * 0.34);
+      ctx.moveTo(0, -s * 0.8);
+      ctx.lineTo(s * 0.56, -s * 0.3);
+      ctx.lineTo(s * 0.48, s * 0.56);
+      ctx.lineTo(0, s * 0.78);
       ctx.closePath();
       ctx.fill();
+
+      // Left bright cel facet
+      ctx.fillStyle = "#38bdf8";
+      ctx.beginPath();
+      ctx.moveTo(0, -s * 0.8);
+      ctx.lineTo(-s * 0.56, -s * 0.3);
+      ctx.lineTo(-s * 0.48, s * 0.56);
+      ctx.lineTo(0, s * 0.78);
+      ctx.closePath();
+      ctx.fill();
+
+      // Top sky-white specular bevel
+      ctx.fillStyle = "#bae6fd";
+      ctx.beginPath();
+      ctx.moveTo(0, -s * 0.78);
+      ctx.lineTo(-s * 0.52, -s * 0.28);
+      ctx.lineTo(0, -s * 0.08);
+      ctx.closePath();
+      ctx.fill();
+
+      // Crisp dark ink outline
+      ctx.strokeStyle = ITEM_INK;
+      ctx.lineWidth = inkW;
+      ctx.beginPath();
+      ctx.moveTo(0, -s * 0.8);
+      ctx.lineTo(s * 0.56, -s * 0.3);
+      ctx.lineTo(s * 0.48, s * 0.56);
+      ctx.lineTo(0, s * 0.78);
+      ctx.lineTo(-s * 0.48, s * 0.56);
+      ctx.lineTo(-s * 0.56, -s * 0.3);
+      ctx.closePath();
       ctx.stroke();
 
-      // Glowing Raido rune glyph
-      ctx.strokeStyle = "#e0f2fe";
-      ctx.shadowColor = "#38bdf8";
+      // Glowing carved Raido rune glyph
+      ctx.strokeStyle = "#f0f9ff";
+      ctx.shadowColor = "#7dd3fc";
       ctx.shadowBlur = 10;
-      ctx.lineWidth = Math.max(2, s * 0.14);
+      ctx.lineWidth = Math.max(2, s * 0.13);
       ctx.beginPath();
-      ctx.moveTo(-s * 0.16, -s * 0.44);
-      ctx.lineTo(-s * 0.16, s * 0.44);
-      ctx.moveTo(-s * 0.16, -s * 0.42);
+      ctx.moveTo(-s * 0.14, -s * 0.42);
+      ctx.lineTo(-s * 0.14, s * 0.42);
+      ctx.moveTo(-s * 0.14, -s * 0.4);
       ctx.lineTo(s * 0.24, -s * 0.14);
-      ctx.lineTo(-s * 0.16, s * 0.04);
-      ctx.lineTo(s * 0.26, s * 0.42);
+      ctx.lineTo(-s * 0.14, s * 0.06);
+      ctx.lineTo(s * 0.26, s * 0.4);
       ctx.stroke();
       ctx.shadowBlur = 0;
+      _drawSparkle(ctx, -s * 0.36, -s * 0.52, s * 0.15, "#e0f2fe");
       break;
     }
 
+    // 8. Void Shard (sharp jagged cel-shaded violet arcane shard)
     case "voidshard": {
-      // Faceted arcane crystal
-      const leftFace = ctx.createLinearGradient(-s * 0.45, -s * 0.7, 0, s * 0.7);
-      leftFace.addColorStop(0, "#ede9fe");
-      leftFace.addColorStop(0.45, "#a78bfa");
-      leftFace.addColorStop(1, "#4c1d95");
-
-      const rightFace = ctx.createLinearGradient(0, -s * 0.7, s * 0.45, s * 0.7);
-      rightFace.addColorStop(0, "#c4b5fd");
-      rightFace.addColorStop(0.5, "#6d28d9");
-      rightFace.addColorStop(1, "#2e1065");
-
-      // Left facet
-      ctx.fillStyle = leftFace;
+      // Left luminous face
+      ctx.fillStyle = "#a78bfa";
       ctx.beginPath();
-      ctx.moveTo(0, -s * 0.8);
-      ctx.lineTo(-s * 0.52, -s * 0.04);
-      ctx.lineTo(0, s * 0.78);
-      ctx.lineTo(0, -s * 0.04);
+      ctx.moveTo(0, -s * 0.82);
+      ctx.lineTo(-s * 0.52, -s * 0.06);
+      ctx.lineTo(0, s * 0.8);
       ctx.closePath();
       ctx.fill();
 
-      // Right facet
-      ctx.fillStyle = rightFace;
+      // Right deep indigo face
+      ctx.fillStyle = "#5b21b6";
       ctx.beginPath();
-      ctx.moveTo(0, -s * 0.8);
-      ctx.lineTo(s * 0.52, -s * 0.04);
-      ctx.lineTo(0, s * 0.78);
-      ctx.lineTo(0, -s * 0.04);
+      ctx.moveTo(0, -s * 0.82);
+      ctx.lineTo(s * 0.52, -s * 0.06);
+      ctx.lineTo(0, s * 0.8);
       ctx.closePath();
       ctx.fill();
 
-      // Crisp crystal outline
-      ctx.strokeStyle = "#f5f3ff";
-      ctx.lineWidth = Math.max(1.2, s * 0.07);
+      // Sharp upper cel highlight wedge
+      ctx.fillStyle = "#ede9fe";
       ctx.beginPath();
       ctx.moveTo(0, -s * 0.8);
-      ctx.lineTo(s * 0.52, -s * 0.04);
-      ctx.lineTo(0, s * 0.78);
-      ctx.lineTo(-s * 0.52, -s * 0.04);
+      ctx.lineTo(-s * 0.44, -s * 0.08);
+      ctx.lineTo(-s * 0.04, -s * 0.02);
+      ctx.closePath();
+      ctx.fill();
+
+      // Crisp dark ink outline
+      ctx.strokeStyle = ITEM_INK;
+      ctx.lineWidth = inkW;
+      ctx.beginPath();
+      ctx.moveTo(0, -s * 0.82);
+      ctx.lineTo(s * 0.52, -s * 0.06);
+      ctx.lineTo(0, s * 0.8);
+      ctx.lineTo(-s * 0.52, -s * 0.06);
       ctx.closePath();
       ctx.stroke();
 
-      // Center bright seam
-      ctx.strokeStyle = "rgba(255, 255, 255, 0.8)";
-      ctx.lineWidth = Math.max(1, s * 0.055);
+      // Glowing inner facet seam
+      ctx.strokeStyle = "#f5f3ff";
+      ctx.lineWidth = Math.max(1.1, s * 0.06);
       ctx.beginPath();
       ctx.moveTo(0, -s * 0.78);
       ctx.lineTo(0, s * 0.76);
       ctx.stroke();
+
+      // Small floating void splinter
+      ctx.fillStyle = "#c4b5fd";
+      ctx.strokeStyle = ITEM_INK;
+      ctx.lineWidth = Math.max(1, s * 0.055);
+      ctx.beginPath();
+      ctx.moveTo(s * 0.52, -s * 0.54);
+      ctx.lineTo(s * 0.68, -s * 0.34);
+      ctx.lineTo(s * 0.48, -s * 0.22);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      _drawSparkle(ctx, -s * 0.46, -s * 0.46, s * 0.16, "#ede9fe");
       break;
     }
 
+    // 9. Golden Astral Key
     case "key": {
       ctx.rotate(-0.65);
-      const gold = ctx.createLinearGradient(-s * 0.7, -s * 0.2, s * 0.7, s * 0.2);
-      gold.addColorStop(0, "#fef9c3");
-      gold.addColorStop(0.5, "#facc15");
-      gold.addColorStop(1, "#ca8a04");
 
-      // Key shaft & teeth
-      ctx.fillStyle = gold;
-      ctx.strokeStyle = "#422006";
-      ctx.lineWidth = Math.max(1.2, s * 0.07);
+      // Shaft
+      ctx.fillStyle = "#facc15";
+      ctx.strokeStyle = ITEM_INK;
+      ctx.lineWidth = inkW;
       ctx.beginPath();
-      ctx.roundRect(-s * 0.14, -s * 0.11, s * 0.88, s * 0.22, s * 0.08);
+      ctx.roundRect(-s * 0.14, -s * 0.12, s * 0.88, s * 0.24, s * 0.08);
       ctx.fill();
+      ctx.fillStyle = "#ca8a04";
+      ctx.fillRect(-s * 0.1, s * 0.02, s * 0.8, s * 0.08);
+      ctx.beginPath();
+      ctx.roundRect(-s * 0.14, -s * 0.12, s * 0.88, s * 0.24, s * 0.08);
       ctx.stroke();
 
-      // Teeth
-      ctx.fillRect(s * 0.42, s * 0.09, s * 0.12, s * 0.26);
-      ctx.strokeRect(s * 0.42, s * 0.09, s * 0.12, s * 0.26);
-      ctx.fillRect(s * 0.6, s * 0.09, s * 0.12, s * 0.2);
-      ctx.strokeRect(s * 0.6, s * 0.09, s * 0.12, s * 0.2);
+      // Key teeth
+      ctx.fillStyle = "#eab308";
+      ctx.fillRect(s * 0.42, s * 0.1, s * 0.13, s * 0.26);
+      ctx.strokeRect(s * 0.42, s * 0.1, s * 0.13, s * 0.26);
+      ctx.fillRect(s * 0.61, s * 0.1, s * 0.12, s * 0.2);
+      ctx.strokeRect(s * 0.61, s * 0.1, s * 0.12, s * 0.2);
 
       // Ornate bow ring
+      ctx.fillStyle = "#fde047";
       ctx.beginPath();
-      ctx.arc(-s * 0.4, 0, s * 0.34, 0, Math.PI * 2);
+      ctx.arc(-s * 0.4, 0, s * 0.35, 0, Math.PI * 2);
       ctx.fill();
       ctx.stroke();
 
-      ctx.fillStyle = "#2d2107";
+      // Inner starlight bow cutout
+      ctx.fillStyle = "#2b1c06";
       ctx.beginPath();
-      ctx.arc(-s * 0.4, 0, s * 0.15, 0, Math.PI * 2);
+      ctx.arc(-s * 0.4, 0, s * 0.16, 0, Math.PI * 2);
       ctx.fill();
+      ctx.stroke();
+
+      // Highlight arc & astral glint
+      ctx.strokeStyle = "#fef9c3";
+      ctx.lineWidth = Math.max(1.2, s * 0.065);
+      ctx.beginPath();
+      ctx.arc(-s * 0.4, 0, s * 0.26, Math.PI * 1.1, Math.PI * 1.65);
+      ctx.stroke();
+      _drawSparkle(ctx, -s * 0.4, 0, s * 0.13, "#fef9c3");
+      _drawSparkle(ctx, s * 0.48, -s * 0.28, s * 0.16, "#ffffff");
       break;
     }
 
+    // 10. Starlight Amulet
     case "amulet": {
-      // Top bail loop
-      ctx.strokeStyle = "#fde047";
-      ctx.lineWidth = Math.max(1.6, s * 0.1);
+      // Top golden bail loop
+      ctx.strokeStyle = ITEM_INK;
+      ctx.lineWidth = inkW * 1.4;
       ctx.beginPath();
       ctx.arc(0, -s * 0.62, s * 0.16, 0, Math.PI * 2);
       ctx.stroke();
+      ctx.strokeStyle = "#fde047";
+      ctx.lineWidth = Math.max(1.3, s * 0.075);
+      ctx.stroke();
 
-      // Golden ornate setting
-      const frame = ctx.createRadialGradient(-s * 0.2, -s * 0.1, s * 0.1, 0, s * 0.08, s * 0.62);
-      frame.addColorStop(0, "#fef9c3");
-      frame.addColorStop(0.55, "#f59e0b");
-      frame.addColorStop(1, "#92400e");
-      ctx.fillStyle = frame;
-      ctx.strokeStyle = "#451a03";
-      ctx.lineWidth = Math.max(1.2, s * 0.07);
+      // Ornate golden bezel
+      ctx.fillStyle = "#f59e0b";
+      ctx.strokeStyle = ITEM_INK;
+      ctx.lineWidth = inkW;
       ctx.beginPath();
       ctx.arc(0, s * 0.08, s * 0.58, 0, Math.PI * 2);
       ctx.fill();
-      ctx.stroke();
 
-      // Vivid turquoise astral gem
-      const gem = ctx.createRadialGradient(-s * 0.14, -s * 0.08, s * 0.05, 0, s * 0.08, s * 0.42);
-      gem.addColorStop(0, "#ffffff");
-      gem.addColorStop(0.32, "#5eead4");
-      gem.addColorStop(0.75, "#0d9488");
-      gem.addColorStop(1, "#134e4a");
-      ctx.fillStyle = gem;
+      // Bezel lower cel shadow
+      ctx.fillStyle = "#b45309";
       ctx.beginPath();
-      ctx.arc(0, s * 0.08, s * 0.4, 0, Math.PI * 2);
-      ctx.fill();
-
-      // Crisp 4-point astral star glint
-      ctx.fillStyle = "#ffffff";
-      ctx.beginPath();
-      const gy = s * 0.08;
-      ctx.moveTo(0, gy - s * 0.26);
-      ctx.lineTo(s * 0.06, gy - s * 0.06);
-      ctx.lineTo(s * 0.26, gy);
-      ctx.lineTo(s * 0.06, gy + s * 0.06);
-      ctx.lineTo(0, gy + s * 0.26);
-      ctx.lineTo(-s * 0.06, gy + s * 0.06);
-      ctx.lineTo(-s * 0.26, gy);
-      ctx.lineTo(-s * 0.06, gy - s * 0.06);
+      ctx.arc(0, s * 0.08, s * 0.56, 0.15, Math.PI * 0.9);
       ctx.closePath();
       ctx.fill();
+      ctx.beginPath();
+      ctx.arc(0, s * 0.08, s * 0.58, 0, Math.PI * 2);
+      ctx.stroke();
+
+      // Vivid turquoise starlight gem
+      ctx.fillStyle = "#0d9488";
+      ctx.beginPath();
+      ctx.arc(0, s * 0.08, s * 0.41, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Bright cel-shaded upper gem band
+      ctx.fillStyle = "#5eead4";
+      ctx.beginPath();
+      ctx.ellipse(-s * 0.08, -s * 0.06, s * 0.26, s * 0.16, -0.4, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.strokeStyle = ITEM_INK;
+      ctx.lineWidth = Math.max(1.2, s * 0.065);
+      ctx.beginPath();
+      ctx.arc(0, s * 0.08, s * 0.41, 0, Math.PI * 2);
+      ctx.stroke();
+
+      // Crisp 4-point starlight crest inside gem
+      _drawSparkle(ctx, 0, s * 0.08, s * 0.27, "#ffffff");
+      _drawSparkle(ctx, s * 0.42, -s * 0.36, s * 0.14, "#ccfbf1");
       break;
     }
 
     default: {
       ctx.fillStyle = "#f5e6c8";
+      ctx.strokeStyle = ITEM_INK;
+      ctx.lineWidth = inkW;
       ctx.beginPath();
       ctx.arc(0, 0, s * 0.5, 0, Math.PI * 2);
       ctx.fill();
+      ctx.stroke();
     }
   }
 
@@ -638,39 +897,31 @@ function drawItemBadge(ctx, itemOrId, x, y, radius = 24, options = {}) {
   ctx.arc(0, 0, glowRadius, 0, Math.PI * 2);
   ctx.fill();
 
-  // 2. High-contrast medallion base disc
+  // 2. Crisp dark-inked medallion disc
   ctx.save();
   ctx.shadowColor = item.glow;
-  ctx.shadowBlur = 14 * item.glowIntensity * pulseFactor;
-  const bodyGrad = ctx.createRadialGradient(
-    -radius * 0.25,
-    -radius * 0.28,
-    radius * 0.1,
-    0,
-    0,
-    radius
-  );
-  bodyGrad.addColorStop(0, item.bgColor);
-  bodyGrad.addColorStop(0.78, "#0f0914");
-  bodyGrad.addColorStop(1, "#07040a");
-  ctx.fillStyle = bodyGrad;
+  ctx.shadowBlur = 12 * item.glowIntensity * pulseFactor;
+  ctx.fillStyle = item.bgColor;
+  ctx.strokeStyle = ITEM_INK;
+  ctx.lineWidth = Math.max(2.4, radius * 0.14);
   ctx.beginPath();
   ctx.arc(0, 0, radius, 0, Math.PI * 2);
   ctx.fill();
+  ctx.stroke();
   ctx.restore();
 
   // 3. Bright metallic/item rim + crisp inner accent ring
-  ctx.lineWidth = Math.max(2, radius * 0.12);
-  ctx.strokeStyle = selected ? "#ffd166" : item.color;
+  ctx.lineWidth = Math.max(1.8, radius * 0.1);
+  ctx.strokeStyle = selected ? "#fde047" : item.color;
   ctx.beginPath();
-  ctx.arc(0, 0, radius - ctx.lineWidth * 0.42, 0, Math.PI * 2);
+  ctx.arc(0, 0, radius - ctx.lineWidth * 0.6, 0, Math.PI * 2);
   ctx.stroke();
 
   ctx.lineWidth = Math.max(0.8, radius * 0.045);
   ctx.strokeStyle = item.accent || "rgba(255, 248, 220, 0.55)";
   ctx.globalAlpha = alpha * 0.55;
   ctx.beginPath();
-  ctx.arc(0, 0, radius * 0.82, 0, Math.PI * 2);
+  ctx.arc(0, 0, radius * 0.8, 0, Math.PI * 2);
   ctx.stroke();
   ctx.globalAlpha = alpha;
 
@@ -683,7 +934,7 @@ function drawItemBadge(ctx, itemOrId, x, y, radius = 24, options = {}) {
     ctx.stroke();
   }
 
-  // 5. Crisp custom vector item illustration
+  // 5. Crisp custom anime cel-shaded vector item illustration
   drawItemIcon(ctx, item.id, radius * 0.68);
 
   // 6. Optional stack count pill (bottom-right)
@@ -692,8 +943,8 @@ function drawItemBadge(ctx, itemOrId, x, y, radius = 24, options = {}) {
     const px = radius * 0.68;
     const py = radius * 0.68;
 
-    ctx.fillStyle = "#1a0f08";
-    ctx.strokeStyle = "#ffd166";
+    ctx.fillStyle = ITEM_INK;
+    ctx.strokeStyle = "#fde047";
     ctx.lineWidth = 1.6;
     ctx.beginPath();
     ctx.arc(px, py, pillR, 0, Math.PI * 2);

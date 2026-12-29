@@ -64,6 +64,7 @@ class GoblinMarketGame {
 
     // Entities & VFX
     this.stalls = [];
+    this.shops = [];
     this.npcs = [];
     this.props = []; // solid collision circles (cauldrons, lampposts)
     this.particles = [];
@@ -436,6 +437,11 @@ class GoblinMarketGame {
       window.MerchantStall ? new window.MerchantStall(s) : s
     );
 
+    // Build browse-only anime street shops flanking the plaza
+    this.shops = window.createStreetShops
+      ? window.createStreetShops(this.width, this.height)
+      : [];
+
     // Build wandering NPCs
     this.npcs = (def.npcs || []).map((n) =>
       window.LivingNPC ? new window.LivingNPC(n) : n
@@ -554,6 +560,18 @@ class GoblinMarketGame {
         }
       }
 
+      // Check if clicking a browse-only street shop directly
+      for (const shop of this.shops) {
+        if (Math.hypot(cx - shop.x, cy - (shop.y - 30)) <= 105) {
+          if (shop.isPlayerNear(this.player.x, this.player.y)) {
+            this._browseShop(shop);
+          } else {
+            this.player.target = { x: shop.x, y: shop.y + 44, interactTarget: shop };
+          }
+          return;
+        }
+      }
+
       // Check if clicking an NPC directly
       for (const npc of this.npcs) {
         if (Math.hypot(cx - npc.x, cy - (npc.y - 20)) <= 42) {
@@ -608,7 +626,15 @@ class GoblinMarketGame {
       return true;
     }
 
-    // 2. Otherwise check nearby NPCs
+    // 2. Otherwise check nearby browse-only street shops
+    for (const shop of this.shops) {
+      if (shop.isPlayerNear(this.player.x, this.player.y)) {
+        this._browseShop(shop);
+        return true;
+      }
+    }
+
+    // 3. Otherwise check nearby NPCs
     for (const npc of this.npcs) {
       if (Math.hypot(this.player.x - npc.x, this.player.y - npc.y) <= 88) {
         this._interactNPC(npc);
@@ -655,6 +681,13 @@ class GoblinMarketGame {
         "#fb7185"
       );
     }
+  }
+
+  _browseShop(shop) {
+    if (!shop || !shop.interact) return;
+    const msg = shop.interact();
+    if (this.audio && this.audio.leafPickup) this.audio.leafPickup();
+    this._emitToast(shop.name, msg, "gold");
   }
 
   _interactNPC(npc) {
@@ -714,6 +747,9 @@ class GoblinMarketGame {
 
     for (const stall of this.stalls) {
       if (stall.update) stall.update(dt, this.player);
+    }
+    for (const shop of this.shops) {
+      if (shop.update) shop.update(dt, this.player);
     }
     for (const npc of this.npcs) {
       if (npc.update) npc.update(dt);
@@ -812,6 +848,7 @@ class GoblinMarketGame {
         this.player.target = null;
         if (it) {
           if (this.stalls.includes(it)) this._executeTrade(it);
+          else if (this.shops.includes(it)) this._browseShop(it);
           else if (this.npcs.includes(it)) this._interactNPC(it);
         }
       } else {
@@ -1054,6 +1091,9 @@ class GoblinMarketGame {
     const renderables = [];
     for (const s of this.stalls) {
       renderables.push({ sortY: s.y + 18, draw: () => s.draw(ctx) });
+    }
+    for (const shop of this.shops) {
+      renderables.push({ sortY: shop.y + 20, draw: () => shop.draw(ctx) });
     }
     if (this.world && this.world.drawBarrier) {
       for (const b of this.activeBarriers) {
