@@ -322,6 +322,38 @@ class MarketWorld {
   }
 
   /**
+   * Draw purple twilight mist slow zones (Levels 4 & 7).
+   */
+  drawFogZones(ctx, zones) {
+    if (!zones || zones.length === 0) return;
+    ctx.save();
+    for (const z of zones) {
+      const drift = Math.sin(this.time * 1.4 + z.x * 0.02) * 8;
+      const pulse = 0.78 + 0.22 * Math.sin(this.time * 2.1 + z.y * 0.01);
+      ctx.save();
+      ctx.translate(z.x + drift, z.y);
+      const grad = ctx.createRadialGradient(0, 0, z.rx * 0.12, 0, 0, z.rx);
+      grad.addColorStop(0, `rgba(147, 51, 234, ${(0.42 * pulse).toFixed(3)})`);
+      grad.addColorStop(0.6, `rgba(88, 28, 135, ${(0.28 * pulse).toFixed(3)})`);
+      grad.addColorStop(1, "rgba(88, 28, 135, 0)");
+      ctx.fillStyle = grad;
+      ctx.beginPath();
+      ctx.ellipse(0, 0, z.rx, z.ry, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.strokeStyle = `rgba(216, 180, 254, ${(0.28 * pulse).toFixed(3)})`;
+      ctx.lineWidth = 2;
+      ctx.setLineDash([10, 8]);
+      ctx.beginPath();
+      ctx.ellipse(0, 0, z.rx * 0.86, z.ry * 0.82, 0, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.restore();
+    }
+    ctx.restore();
+  }
+
+  /**
    * Draw foreground anime villager & goblin crowds in the bottom-left and
    * bottom-right corners (drawn after depth-sorted entities for rich framing).
    */

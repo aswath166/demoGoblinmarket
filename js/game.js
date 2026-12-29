@@ -75,6 +75,8 @@ class GoblinMarketGame {
     this.shops = [];
     this.leafBushes = [];
     this.npcs = [];
+    this.fogZones = [];
+    this.pickpockets = [];
     this.props = []; // solid collision circles (cauldrons, lampposts)
     this.particles = [];
     this.floatingTexts = [];
@@ -108,7 +110,7 @@ class GoblinMarketGame {
   _loadUnlockedLevel() {
     try {
       const saved = parseInt(localStorage.getItem(this.storageKey) || "1", 10);
-      return Number.isFinite(saved) ? Math.max(1, Math.min(5, saved)) : 1;
+      return Number.isFinite(saved) ? Math.max(1, Math.min(7, saved)) : 1;
     } catch {
       return 1;
     }
@@ -137,6 +139,9 @@ class GoblinMarketGame {
   }
 
   _defineLevels() {
+    if (window.MARKET_LEVELS) {
+      return window.MARKET_LEVELS;
+    }
     return {
       1: {
         id: 1,
@@ -471,6 +476,14 @@ class GoblinMarketGame {
     // Build wandering NPCs
     this.npcs = (def.npcs || []).map((n) =>
       window.LivingNPC ? new window.LivingNPC(n) : n
+    );
+
+    // Build purple twilight fog slow zones (Levels 4 & 7)
+    this.fogZones = (def.fogZones || []).map((z) => ({ ...z }));
+
+    // Build patrolling red-cloaked Goblin Pickpocket hazards (Levels 5–7)
+    this.pickpockets = (def.pickpockets || []).map((pp) =>
+      window.GoblinPickpocket ? new window.GoblinPickpocket(pp) : pp
     );
 
     // Solid props matching world.js cauldrons & front lampposts
@@ -819,15 +832,16 @@ class GoblinMarketGame {
     if ((this.inventory[def.goal.item] || 0) >= def.goal.count) {
       this.levelState = "won";
       const mult = this.upgrades ? this.upgrades.getRewardMultiplier() : 1;
-      const clearBonus = Math.round(50 * this.currentLevel * mult);
+      const baseReward = def.goldReward || 50 * this.currentLevel;
+      const clearBonus = Math.round(baseReward * mult);
       this.gold = this.upgrades ? this.upgrades.addGold(clearBonus) : this.gold + clearBonus;
-      if (this.currentLevel < 5 && this.unlockedLevel <= this.currentLevel) {
+      if (this.currentLevel < 7 && this.unlockedLevel <= this.currentLevel) {
         this.unlockedLevel = this.currentLevel + 1;
         this._saveUnlockedLevel();
       }
       if (this.audio) this.audio.levelVictoryFanfare();
       this._spawnBurst(this.player.x, this.player.y - 28, "#ffd166", 34);
-      this._emitToast("Level Cleared!", `+${clearBonus} Goblin Gold! Unlocked Level ${Math.min(5, this.currentLevel + 1)}!`, "emerald");
+      this._emitToast("Level Cleared!", `+${clearBonus} Goblin Gold! Unlocked Level ${Math.min(7, this.currentLevel + 1)}!`, "emerald");
       if (this.onLevelEnd) this.onLevelEnd("won", this.currentLevel, this.unlockedLevel);
       this._emitState();
     }
@@ -869,6 +883,21 @@ class GoblinMarketGame {
     }
     for (const npc of this.npcs) {
       if (npc.update) npc.update(dt);
+    }
+    for (const pp of this.pickpockets) {
+      if (pp.update) pp.update(dt);
+      if (this.levelState === "playing" && pp.trySteal) {
+        const stolen = pp.trySteal(this.player);
+        if (stolen > 0) {
+          this.score = Math.max(0, this.score - stolen);
+          if (this.audio) this.audio.tradeFailure();
+          this.shakeTimer = 0.25;
+          this.shakeIntensity = 6;
+          this._spawnBurst(this.player.x, this.player.y - 24, "#e11d48", 12);
+          this._spawnFloatingText(`Pickpocket! -${stolen} pts`, this.player.x, this.player.y - 62, "#fb7185");
+          this._emitState();
+        }
+      }
     }
 
     this._updateParticles(dt);
@@ -981,10 +1010,20 @@ class GoblinMarketGame {
 
     this.player.moving = mx !== 0 || my !== 0;
     if (this.player.moving) {
-      this.player.x += mx * this.player.speed * dt;
-      this.player.y += my * this.player.speed * dt;
+      // Purple twilight fog patches slow movement inside mist (Levels 4 & 7)
+      let fogMult = 1;
+      for (const z of this.fogZones) {
+        const nx = (this.player.x - z.x) / Math.max(1, z.rx);
+        const ny = (this.player.y - z.y) / Math.max(1, z.ry);
+        if (nx * nx + ny * ny <= 1) {
+          fogMult = 0.52;
+          break;
+        }
+      }
+      this.player.x += mx * this.player.speed * fogMult * dt;
+      this.player.y += my * this.player.speed * fogMult * dt;
       if (Math.abs(mx) > 0.05) this.player.facing = mx >= 0 ? 1 : -1;
-      this.player.walkPhase += dt * 11;
+      this.player.walkPhase += dt * 11 * (fogMult < 1 ? 0.65 : 1);
     }
 
     // Clamp to walkable plaza bounds
@@ -1206,7 +1245,12 @@ class GoblinMarketGame {
       ctx.fillRect(0, 0, this.width, this.height);
     }
 
-    // 1b. Telegraph outlines on the floor for the upcoming barrier layout
+    // 1b. Purple twilight fog slow zones (Levels 4 & 7)
+    if (this.world && this.fogZones.length > 0 && this.world.drawFogZones) {
+      this.world.drawFogZones(ctx, this.fogZones);
+    }
+
+    // 1c. Telegraph outlines on the floor for the upcoming barrier layout
     const shiftState = this._getShiftState();
     if (this.world && shiftState.active && shiftState.isWarning && this.world.drawBarrierTelegraphs) {
       this.world.drawBarrierTelegraphs(ctx, this.nextBarriers, shiftState.warningProgress);
@@ -1240,6 +1284,9 @@ class GoblinMarketGame {
     }
     for (const n of this.npcs) {
       renderables.push({ sortY: n.y, draw: () => n.draw(ctx) });
+    }
+    for (const pp of this.pickpockets) {
+      renderables.push({ sortY: pp.y, draw: () => pp.draw(ctx) });
     }
     renderables.push({ sortY: this.player.y, draw: () => this._drawPlayer(ctx) });
 

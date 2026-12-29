@@ -73,6 +73,42 @@
         </div>
       </div>
 
+      <!-- Fullscreen Homepage Overlay (Image Tutorial, Levels 1–7, Upgrades) -->
+      <div id="home-overlay" class="home-overlay" role="dialog" aria-modal="true" aria-label="Goblin Market Home" hidden>
+        <div class="wood-plaque home-card">
+          <div class="plaque-rivets" aria-hidden="true"></div>
+          <div class="home-header">
+            <h2 class="game-title">GOBLIN MARKET</h2>
+            <div class="home-tabs">
+              <button class="rpg-btn home-tab is-active" type="button" data-tab="tutorial">Image Tutorial</button>
+              <button class="rpg-btn home-tab" type="button" data-tab="levels">Levels (1–7)</button>
+              <button class="rpg-btn home-tab" type="button" data-tab="upgrades">Upgrades</button>
+            </div>
+            <button id="btn-home-play" class="rpg-btn rpg-btn-emerald" type="button">Play Market</button>
+          </div>
+          <div id="tab-tutorial" class="tutorial-grid">
+            <div class="tut-card">
+              <canvas id="tut-card-0" width="240" height="150"></canvas>
+              <span class="tut-title">1. Gather Leaves Near Shops</span>
+            </div>
+            <div class="tut-card">
+              <canvas id="tut-card-1" width="240" height="150"></canvas>
+              <span class="tut-title">2. Trade at Big Artifact Stalls</span>
+            </div>
+            <div class="tut-card">
+              <canvas id="tut-card-2" width="240" height="150"></canvas>
+              <span class="tut-title">3. Unlock Elder &amp; Beat Hazards</span>
+            </div>
+          </div>
+          <div id="tab-levels" class="levels-grid" hidden>
+            <div id="home-levels-grid" class="levels-grid" style="grid-column: 1 / -1;"></div>
+          </div>
+          <div id="tab-upgrades" hidden>
+            <div id="home-upgrades-list"></div>
+          </div>
+        </div>
+      </div>
+
       <!-- Modal Overlay (Hidden by default; toggle .is-open) -->
       <div id="modal-overlay" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="modal-title"
         hidden>
@@ -150,10 +186,13 @@
   <script src="js/audio.js"></script>
   <script src="js/items.js"></script>
   <script src="js/upgrades.js"></script>
+  <script src="js/levels.js"></script>
+  <script src="js/tutorial.js"></script>
   <script src="js/world.js"></script>
   <script src="js/npcs.js"></script>
   <script src="js/shops.js"></script>
   <script src="js/player.js"></script>
+  <script src="js/hud.js"></script>
   <script src="js/game.js"></script>
   <script>
     (function () {
@@ -205,7 +244,7 @@
         const s = String(secs % 60).padStart(2, "0");
         hudTime.textContent = `${m}:${s}`;
         hudGold.textContent = String(state.gold ?? 0);
-        hudRep.textContent = `${state.unlockedLevel}/5`;
+        hudRep.textContent = `${state.unlockedLevel}/7`;
 
         const entries = Object.entries(state.inventory || {});
         slots.forEach((slot, idx) => {
@@ -230,12 +269,13 @@
         onToast: showToast,
         onLevelEnd: (result, level, unlocked) => {
           if (result === "won") {
-            const next = Math.min(5, level + 1);
-            nextDayBtn.textContent = level < 5 ? `Level ${next}` : "Replay";
+            const next = Math.min(7, level + 1);
+            nextDayBtn.textContent = level < 7 ? `Level ${next}` : "Replay";
           }
         },
       });
       window.game = game;
+      window.marketHUD = window.MarketHUD ? new window.MarketHUD(game) : null;
       game.start();
 
       // Periodically keep timer readout crisp
@@ -295,8 +335,12 @@
         setModalOpen(true);
       });
       menuBtn.addEventListener("click", () => {
-        renderUpgradesModal();
-        setModalOpen(true);
+        if (window.marketHUD) {
+          window.marketHUD.show("tutorial");
+        } else {
+          renderUpgradesModal();
+          setModalOpen(true);
+        }
       });
       closeBtn.addEventListener("click", () => setModalOpen(false));
       cancelBtn.addEventListener("click", () => setModalOpen(false));

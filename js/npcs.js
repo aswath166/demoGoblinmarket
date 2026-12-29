@@ -1175,6 +1175,142 @@ class CollectibleLeaf {
   }
 }
 
+class GoblinPickpocket {
+  /**
+   * Patrolling red-cloaked Goblin Pickpocket hazard (Levels 5–7).
+   * Steals 120 score on contact with a short cooldown.
+   */
+  constructor(config = {}) {
+    this.id = config.id || `pp_${Math.random().toString(36).slice(2, 7)}`;
+    this.waypoints =
+      config.waypoints && config.waypoints.length > 0
+        ? config.waypoints
+        : [
+            { x: 340, y: 565 },
+            { x: 940, y: 565 },
+          ];
+    this.wpIndex = 0;
+    this.x = this.waypoints[0].x;
+    this.y = this.waypoints[0].y;
+    this.speed = config.speed ?? 116;
+    this.radius = config.radius ?? 22;
+    this.stealAmount = config.stealAmount ?? 120;
+    this.cooldown = 0;
+    this.facing = 1;
+    this.time = Math.random() * 6;
+  }
+
+  update(dt) {
+    const d = Math.min(0.05, Math.max(0, dt || 0));
+    this.time += d;
+    if (this.cooldown > 0) this.cooldown = Math.max(0, this.cooldown - d);
+
+    const target = this.waypoints[this.wpIndex];
+    const dx = target.x - this.x;
+    const dy = target.y - this.y;
+    const dist = Math.hypot(dx, dy);
+    if (dist < 6) {
+      this.wpIndex = (this.wpIndex + 1) % this.waypoints.length;
+    } else {
+      const step = this.speed * d;
+      this.x += (dx / dist) * Math.min(step, dist);
+      this.y += (dy / dist) * Math.min(step, dist);
+      if (Math.abs(dx) > 1) this.facing = dx >= 0 ? 1 : -1;
+    }
+  }
+
+  trySteal(player) {
+    if (this.cooldown > 0) return 0;
+    const d = Math.hypot(player.x - this.x, player.y - this.y);
+    if (d <= this.radius + (player.radius || 18)) {
+      this.cooldown = 2.4;
+      return this.stealAmount;
+    }
+    return 0;
+  }
+
+  draw(ctx) {
+    const ink = "#140c18";
+    const bob = Math.abs(Math.sin(this.time * 12)) * 4;
+    ctx.save();
+    ctx.translate(this.x, this.y);
+    ctx.lineJoin = "round";
+    ctx.lineCap = "round";
+
+    // Warning shadow ring
+    ctx.fillStyle = "rgba(225, 29, 72, 0.24)";
+    ctx.beginPath();
+    ctx.ellipse(0, 2, 24, 10, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.translate(0, -bob);
+    ctx.scale(this.facing, 1);
+
+    // Red-cloaked sneaky goblin body
+    ctx.fillStyle = "#b91c1c";
+    ctx.strokeStyle = ink;
+    ctx.lineWidth = 2.4;
+    ctx.beginPath();
+    ctx.moveTo(0, -34);
+    ctx.lineTo(15, -3);
+    ctx.quadraticCurveTo(0, 2, -15, -3);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // Ears
+    ctx.fillStyle = "#4ade80";
+    ctx.beginPath();
+    ctx.moveTo(-10, -38);
+    ctx.lineTo(-22, -45);
+    ctx.lineTo(-9, -32);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.beginPath();
+    ctx.moveTo(10, -38);
+    ctx.lineTo(22, -45);
+    ctx.lineTo(9, -32);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // Head
+    ctx.fillStyle = "#4ade80";
+    ctx.beginPath();
+    ctx.arc(0, -38, 11, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    // Hood peak
+    ctx.fillStyle = "#991b1b";
+    ctx.beginPath();
+    ctx.arc(0, -40, 11.6, Math.PI * 0.9, Math.PI * 2.1);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // Glowing mischievous amber eye
+    ctx.fillStyle = "#fde047";
+    ctx.beginPath();
+    ctx.arc(4.5, -37.5, 2.3, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Exclamation danger icon when active
+    if (this.cooldown <= 0) {
+      ctx.scale(this.facing, 1);
+      ctx.fillStyle = "#fb7185";
+      ctx.font = '900 13px "Cinzel", Georgia, serif';
+      ctx.textAlign = "center";
+      ctx.fillText("!", 0, -56);
+    }
+
+    ctx.restore();
+  }
+}
+
 window.MerchantStall = MerchantStall;
 window.LivingNPC = LivingNPC;
 window.CollectibleLeaf = CollectibleLeaf;
+window.GoblinPickpocket = GoblinPickpocket;
