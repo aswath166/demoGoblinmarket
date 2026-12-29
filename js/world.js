@@ -248,6 +248,268 @@ class MarketWorld {
     ctx.restore();
   }
 
+  /**
+   * Draw pulsing ground telegraph runes where the next barrier layout will rise.
+   */
+  drawBarrierTelegraphs(ctx, barriers, warningProgress = 0) {
+    if (!barriers || barriers.length === 0 || warningProgress <= 0) return;
+
+    const pulse = 0.5 + 0.5 * Math.sin(this.time * (10 + warningProgress * 10));
+    const alpha = Math.min(1, 0.25 + warningProgress * 0.55) * (0.65 + 0.35 * pulse);
+
+    ctx.save();
+    for (const b of barriers) {
+      // Soft warning floor wash
+      ctx.fillStyle = `rgba(244, 63, 94, ${(alpha * 0.26).toFixed(3)})`;
+      ctx.beginPath();
+      ctx.roundRect(b.x - 4, b.y - 4, b.w + 8, b.h + 8, 8);
+      ctx.fill();
+
+      // Pulsing dashed border
+      ctx.strokeStyle = `rgba(251, 191, 36, ${(alpha * 0.95).toFixed(3)})`;
+      ctx.lineWidth = 2.6;
+      ctx.setLineDash([10, 7]);
+      ctx.lineDashOffset = -this.time * 42;
+      ctx.shadowColor = "rgba(244, 63, 94, 0.85)";
+      ctx.shadowBlur = 10 + pulse * 8;
+      ctx.beginPath();
+      ctx.roundRect(b.x, b.y, b.w, b.h, 6);
+      ctx.stroke();
+
+      // Subtle rising hatch streaks
+      ctx.setLineDash([]);
+      ctx.shadowBlur = 0;
+      ctx.strokeStyle = `rgba(251, 113, 133, ${(alpha * 0.42).toFixed(3)})`;
+      ctx.lineWidth = 1.5;
+      const step = 22;
+      ctx.beginPath();
+      for (let ox = 10; ox < b.w - 4; ox += step) {
+        ctx.moveTo(b.x + ox, b.y + b.h - 4);
+        ctx.lineTo(b.x + ox, b.y - 10 - pulse * 14);
+      }
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  /**
+   * Draw a single 2.5D shifting arcane street barrier (depth-sorted by bottom Y).
+   */
+  drawBarrier(ctx, barrier, riseAmount = 1, isWarning = false, warningProgress = 0) {
+    const b = barrier;
+    const wallHeight = 36 * Math.max(0.08, Math.min(1, riseAmount));
+    const pulse = 0.72 + 0.28 * Math.sin(this.time * (isWarning ? 14 : 3.2) + b.x * 0.02);
+    const glowRgb = isWarning ? "251, 113, 133" : "56, 189, 248";
+    const accentHex = isWarning ? "#fbbf24" : "#c084fc";
+    const topHex = isWarning ? "#fda4af" : "#7dd3fc";
+
+    ctx.save();
+
+    // Ground shadow
+    ctx.fillStyle = "rgba(0, 0, 0, 0.46)";
+    ctx.beginPath();
+    ctx.roundRect(b.x - 4, b.y + 4, b.w + 8, b.h + 4, 8);
+    ctx.fill();
+
+    // Arcane floor seepage glow
+    ctx.fillStyle = `rgba(${glowRgb}, ${(0.22 * pulse).toFixed(3)})`;
+    ctx.beginPath();
+    ctx.roundRect(b.x - 8, b.y - 4, b.w + 16, b.h + 12, 10);
+    ctx.fill();
+
+    // Front 2.5D wall face (extruded upward from footprint)
+    const frontY = b.y + b.h - wallHeight;
+    const faceGrad = ctx.createLinearGradient(0, frontY, 0, b.y + b.h);
+    faceGrad.addColorStop(0, isWarning ? "#4c1d3d" : "#1e1b4b");
+    faceGrad.addColorStop(0.55, "#1e1b2e");
+    faceGrad.addColorStop(1, "#0f0d17");
+    ctx.fillStyle = faceGrad;
+    ctx.beginPath();
+    ctx.roundRect(b.x, frontY, b.w, wallHeight, 5);
+    ctx.fill();
+
+    // Top stone slab surface
+    const topGrad = ctx.createLinearGradient(b.x, b.y - wallHeight, b.x + b.w, b.y + b.h - wallHeight);
+    topGrad.addColorStop(0, isWarning ? "#6b2139" : "#312e81");
+    topGrad.addColorStop(0.5, isWarning ? "#4c1d3d" : "#1e293b");
+    topGrad.addColorStop(1, "#0f172a");
+    ctx.fillStyle = topGrad;
+    ctx.beginPath();
+    ctx.roundRect(b.x, b.y - wallHeight, b.w, b.h, 5);
+    ctx.fill();
+
+    // Glowing arcane trim around top edge
+    ctx.strokeStyle = `rgba(${glowRgb}, ${(0.7 + 0.3 * pulse).toFixed(3)})`;
+    ctx.lineWidth = 2.2;
+    ctx.shadowColor = `rgba(${glowRgb}, 0.9)`;
+    ctx.shadowBlur = isWarning ? 14 + warningProgress * 8 : 9;
+    ctx.beginPath();
+    ctx.roundRect(b.x + 1, b.y - wallHeight + 1, b.w - 2, b.h - 2, 5);
+    ctx.stroke();
+    ctx.shadowBlur = 0;
+
+    // Arcane rune diamonds along the front face
+    const runeCount = Math.max(1, Math.floor(b.w / 46));
+    const runeSpacing = b.w / (runeCount + 1);
+    const runeCenterY = b.y + b.h - wallHeight * 0.48;
+    ctx.fillStyle = accentHex;
+    ctx.globalAlpha = 0.55 + 0.4 * pulse;
+    for (let i = 1; i <= runeCount; i++) {
+      const rx = b.x + runeSpacing * i;
+      ctx.beginPath();
+      ctx.moveTo(rx, runeCenterY - 6);
+      ctx.lineTo(rx + 5, runeCenterY);
+      ctx.lineTo(rx, runeCenterY + 6);
+      ctx.lineTo(rx - 5, runeCenterY);
+      ctx.closePath();
+      ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+
+    // End bollards / arcane pylons
+    const pillars =
+      b.w >= b.h
+        ? [
+            { x: b.x + 8, y: b.y + b.h * 0.5 - wallHeight },
+            { x: b.x + b.w - 8, y: b.y + b.h * 0.5 - wallHeight },
+          ]
+        : [
+            { x: b.x + b.w * 0.5, y: b.y + 8 - wallHeight },
+            { x: b.x + b.w * 0.5, y: b.y + b.h - 8 - wallHeight },
+          ];
+
+    for (const py of pillars) {
+      ctx.fillStyle = "#0f172a";
+      ctx.strokeStyle = topHex;
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.arc(py.x, py.y, 7.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = accentHex;
+      ctx.shadowColor = accentHex;
+      ctx.shadowBlur = 10 * pulse;
+      ctx.beginPath();
+      ctx.arc(py.x, py.y, 3.6, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.shadowBlur = 0;
+    }
+
+    // Subtle warning tremble shimmer when about to shift
+    if (isWarning && warningProgress > 0) {
+      ctx.strokeStyle = `rgba(255, 255, 255, ${(0.25 * pulse * warningProgress).toFixed(3)})`;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.roundRect(b.x - 2, b.y - wallHeight - 2, b.w + 4, b.h + 4, 6);
+      ctx.stroke();
+    }
+
+    ctx.restore();
+  }
+
+  /**
+   * Draw the arcane shift countdown & 2.5-second pulsing warning bar.
+   */
+  drawShiftWarningBar(ctx, shiftState) {
+    if (!shiftState || !shiftState.active) return;
+
+    const { timeLeft, interval, warningDuration, isWarning, layoutIndex, layoutCount } = shiftState;
+    const barW = 360;
+    const barH = 16;
+    const cx = this.width * 0.5;
+    const x = cx - barW * 0.5;
+    const y = 34;
+
+    const warnRatio = isWarning
+      ? Math.max(0, Math.min(1, (warningDuration - timeLeft) / warningDuration))
+      : 0;
+    const pulse = isWarning ? 0.5 + 0.5 * Math.sin(this.time * (12 + warnRatio * 10)) : 0;
+    const fillRatio = Math.max(0, Math.min(1, timeLeft / Math.max(0.001, interval)));
+
+    ctx.save();
+
+    // Subtle pulsing screen-edge vignette during the 2.5s warning window
+    if (isWarning) {
+      const vigAlpha = (0.08 + 0.14 * pulse) * (0.4 + 0.6 * warnRatio);
+      const vig = ctx.createRadialGradient(
+        this.width * 0.5,
+        this.height * 0.55,
+        this.height * 0.28,
+        this.width * 0.5,
+        this.height * 0.55,
+        this.width * 0.68
+      );
+      vig.addColorStop(0, "rgba(244, 63, 94, 0)");
+      vig.addColorStop(1, `rgba(244, 63, 94, ${vigAlpha.toFixed(3)})`);
+      ctx.fillStyle = vig;
+      ctx.fillRect(0, 0, this.width, this.height);
+    }
+
+    // Outer plaque backing
+    ctx.fillStyle = "rgba(18, 12, 26, 0.86)";
+    ctx.strokeStyle = isWarning
+      ? `rgba(251, 113, 133, ${(0.7 + 0.3 * pulse).toFixed(3)})`
+      : "rgba(192, 132, 252, 0.65)";
+    ctx.lineWidth = isWarning ? 2.5 : 1.8;
+    if (isWarning) {
+      ctx.shadowColor = "rgba(244, 63, 94, 0.85)";
+      ctx.shadowBlur = 14 + pulse * 10;
+    }
+    ctx.beginPath();
+    ctx.roundRect(x - 12, y - 20, barW + 24, barH + 28, 10);
+    ctx.fill();
+    ctx.stroke();
+    ctx.shadowBlur = 0;
+
+    // Header label
+    ctx.font = '800 11.5px "Cinzel", Georgia, serif';
+    ctx.textAlign = "left";
+    ctx.textBaseline = "middle";
+    ctx.fillStyle = isWarning ? "#fda4af" : "#e9d5ff";
+    const label = isWarning
+      ? `⚠ BARRIERS SHIFTING!`
+      : `ARCANE SHIFT · MAZE ${layoutIndex + 1}/${layoutCount}`;
+    ctx.fillText(label, x, y - 9);
+
+    ctx.textAlign = "right";
+    ctx.fillStyle = isWarning ? "#fde047" : "#7dd3fc";
+    ctx.fillText(`${Math.max(0, timeLeft).toFixed(1)}s`, x + barW, y - 9);
+
+    // Bar track
+    ctx.fillStyle = "rgba(9, 6, 15, 0.9)";
+    ctx.beginPath();
+    ctx.roundRect(x, y, barW, barH, 6);
+    ctx.fill();
+
+    // Bar fill
+    const fillW = Math.max(0, (barW - 4) * (isWarning ? timeLeft / warningDuration : fillRatio));
+    if (fillW > 1) {
+      const grad = ctx.createLinearGradient(x, y, x + barW, y);
+      if (isWarning) {
+        grad.addColorStop(0, "#e11d48");
+        grad.addColorStop(0.55, "#f97316");
+        grad.addColorStop(1, "#fde047");
+      } else {
+        grad.addColorStop(0, "#6366f1");
+        grad.addColorStop(0.5, "#38bdf8");
+        grad.addColorStop(1, "#c084fc");
+      }
+      ctx.fillStyle = grad;
+      ctx.globalAlpha = isWarning ? 0.72 + 0.28 * pulse : 0.9;
+      ctx.beginPath();
+      ctx.roundRect(x + 2, y + 2, fillW, barH - 4, 4);
+      ctx.fill();
+      ctx.globalAlpha = 1;
+    }
+
+    // Gloss highlight
+    ctx.fillStyle = "rgba(255, 255, 255, 0.16)";
+    ctx.fillRect(x + 4, y + 2, barW - 8, 4);
+
+    ctx.restore();
+  }
+
   _drawTwilightSky(ctx) {
     const sky = ctx.createLinearGradient(0, 0, 0, this.horizonY + 24);
     sky.addColorStop(0, "#0b0718");

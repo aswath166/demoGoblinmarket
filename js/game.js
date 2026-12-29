@@ -76,6 +76,15 @@ class GoblinMarketGame {
     this.shakeTimer = 0;
     this.shakeIntensity = 0;
 
+    // Shifting arcane street barriers state (Level 2 labyrinth)
+    this.barrierConfig = null;
+    this.barrierLayoutIndex = 0;
+    this.barrierTimer = 0;
+    this.barrierWarningTriggered = false;
+    this.barrierRise = 1;
+    this.activeBarriers = [];
+    this.nextBarriers = [];
+
     this._bindEvents();
     this.loadLevel(this.currentLevel);
   }
@@ -198,6 +207,36 @@ class GoblinMarketGame {
             tips: ["Trade Herbs for Mushrooms first!", "Two Mushrooms forge a Hearth Ember."],
           },
         ],
+        shiftingBarriers: {
+          cycleInterval: 10.0,
+          warningDuration: 2.5,
+          layouts: [
+            {
+              name: "Twin Arc Gate",
+              barriers: [
+                { id: "l2_a1", x: 250, y: 540, w: 195, h: 32 },
+                { id: "l2_a2", x: 835, y: 540, w: 195, h: 32 },
+                { id: "l2_a3", x: 622, y: 585, w: 36, h: 85 },
+              ],
+            },
+            {
+              name: "Serpent Courtyard",
+              barriers: [
+                { id: "l2_b1", x: 620, y: 365, w: 40, h: 155 },
+                { id: "l2_b2", x: 420, y: 555, w: 36, h: 112 },
+                { id: "l2_b3", x: 824, y: 555, w: 36, h: 112 },
+              ],
+            },
+            {
+              name: "Sanctum Crossroad",
+              barriers: [
+                { id: "l2_c1", x: 480, y: 505, w: 320, h: 34 },
+                { id: "l2_c2", x: 185, y: 600, w: 190, h: 32 },
+                { id: "l2_c3", x: 905, y: 600, w: 190, h: 32 },
+              ],
+            },
+          ],
+        },
       },
       3: {
         id: 3,
@@ -409,6 +448,27 @@ class GoblinMarketGame {
       { x: this.width * 0.13, y: this.height * 0.54, radius: 14 },
       { x: this.width * 0.87, y: this.height * 0.54, radius: 14 },
     ];
+
+    // Initialize shifting arcane barriers if the level defines them
+    if (def.shiftingBarriers && def.shiftingBarriers.layouts.length > 0) {
+      this.barrierConfig = def.shiftingBarriers;
+      this.barrierLayoutIndex = 0;
+      this.barrierTimer = def.shiftingBarriers.cycleInterval;
+      this.barrierWarningTriggered = false;
+      this.barrierRise = 1;
+      const layouts = def.shiftingBarriers.layouts;
+      this.activeBarriers = layouts[0].barriers.map((b) => ({ ...b }));
+      this.nextBarriers = layouts[1 % layouts.length].barriers.map((b) => ({ ...b }));
+      this._ensurePlayerUnstuck();
+    } else {
+      this.barrierConfig = null;
+      this.barrierLayoutIndex = 0;
+      this.barrierTimer = 0;
+      this.barrierWarningTriggered = false;
+      this.barrierRise = 1;
+      this.activeBarriers = [];
+      this.nextBarriers = [];
+    }
 
     this._emitToast(
       `Level ${def.id}: ${def.name}`,
@@ -648,6 +708,7 @@ class GoblinMarketGame {
       }
     }
 
+    this._updateShiftingBarriers(dt);
     this._updatePlayer(dt);
     this._resolveCollisions();
 
@@ -663,6 +724,69 @@ class GoblinMarketGame {
 
     if (this.shakeTimer > 0) {
       this.shakeTimer = Math.max(0, this.shakeTimer - dt);
+    }
+  }
+
+  _updateShiftingBarriers(dt) {
+    if (!this.barrierConfig || this.levelState !== "playing") return;
+
+    const cfg = this.barrierConfig;
+    const layouts = cfg.layouts;
+    if (!layouts || layouts.length === 0) return;
+
+    // Smooth rise animation after a layout shift
+    if (this.barrierRise < 1) {
+      this.barrierRise = Math.min(1, this.barrierRise + dt * 3.8);
+    }
+
+    this.barrierTimer -= dt;
+
+    // Trigger 2.5-second pulsing warning alert once per cycle
+    if (this.barrierTimer <= cfg.warningDuration && !this.barrierWarningTriggered) {
+      this.barrierWarningTriggered = true;
+      if (this.audio && this.audio.shiftingBarrierWarning) {
+        this.audio.shiftingBarrierWarning();
+      }
+      this._spawnFloatingText(
+        "Barriers Shifting!",
+        this.player.x,
+        this.player.y - 68,
+        "#fb7185"
+      );
+    }
+
+    // Cycle to the next labyrinth layout
+    if (this.barrierTimer <= 0) {
+      this.barrierLayoutIndex = (this.barrierLayoutIndex + 1) % layouts.length;
+      const nextIdx = (this.barrierLayoutIndex + 1) % layouts.length;
+      const newLayout = layouts[this.barrierLayoutIndex];
+
+      this.activeBarriers = newLayout.barriers.map((b) => ({ ...b }));
+      this.nextBarriers = layouts[nextIdx].barriers.map((b) => ({ ...b }));
+      this.barrierTimer = cfg.cycleInterval;
+      this.barrierWarningTriggered = false;
+      this.barrierRise = 0;
+
+      if (this.audio && this.audio.geometryShiftRumble) {
+        this.audio.geometryShiftRumble();
+      }
+      this.shakeTimer = 0.42;
+      this.shakeIntensity = 7;
+
+      // Spawn arcane burst sparks along each newly raised barrier
+      for (const b of this.activeBarriers) {
+        this._spawnBurst(b.x + b.w * 0.5, b.y + b.h * 0.5, "#c084fc", 10);
+      }
+      this._spawnFloatingText(
+        newLayout.name || "Labyrinth Shifted!",
+        this.width * 0.5,
+        this.height * 0.42,
+        "#7dd3fc"
+      );
+
+      // Immediately push the player safely clear of any newly materialized walls
+      this._ensurePlayerUnstuck();
+      this._emitState();
     }
   }
 
@@ -717,42 +841,131 @@ class GoblinMarketGame {
   _resolveCollisions() {
     const p = this.player;
 
-    // Collide against rectangular merchant stall counters
+    // Run iterative relaxation so pushing out of one obstacle never shoves into another
+    for (let iter = 0; iter < 4; iter++) {
+      // Collide against rectangular merchant stall counters
+      for (const s of this.stalls) {
+        const halfW = (s.width || 144) * 0.5 + p.radius * 0.4;
+        this._pushOutFromRect(p, s.x - halfW, s.y - 24, halfW * 2, 54);
+      }
+
+      // Collide against shifting arcane street barriers
+      for (const b of this.activeBarriers) {
+        this._pushOutFromRect(p, b.x, b.y, b.w, b.h);
+      }
+
+      // Collide against circular plaza props (cauldrons, lampposts)
+      for (const prop of this.props) {
+        const dx = p.x - prop.x;
+        const dy = p.y - prop.y;
+        const minDist = p.radius + prop.radius;
+        const dist = Math.hypot(dx, dy);
+        if (dist < minDist) {
+          const nx = dist > 0.001 ? dx / dist : 1;
+          const ny = dist > 0.001 ? dy / dist : 0;
+          const overlap = minDist - dist;
+          p.x += nx * overlap;
+          p.y += ny * overlap;
+        }
+      }
+
+      // Keep inside walkable plaza bounds
+      p.x = Math.max(this.bounds.minX, Math.min(this.bounds.maxX, p.x));
+      p.y = Math.max(this.bounds.minY, Math.min(this.bounds.maxY, p.y));
+    }
+  }
+
+  /**
+   * Circle-vs-AABB safe push-out resolution.
+   * Handles both edge contacts and the exact-inside case (e.g., when a barrier rises on the player).
+   */
+  _pushOutFromRect(p, rx, ry, rw, rh) {
+    const closestX = Math.max(rx, Math.min(p.x, rx + rw));
+    const closestY = Math.max(ry, Math.min(p.y, ry + rh));
+    const dx = p.x - closestX;
+    const dy = p.y - closestY;
+    const distSq = dx * dx + dy * dy;
+
+    if (distSq >= p.radius * p.radius) return false;
+
+    if (distSq > 0.0001) {
+      const dist = Math.sqrt(distSq);
+      const overlap = p.radius - dist;
+      p.x += (dx / dist) * overlap;
+      p.y += (dy / dist) * overlap;
+      return true;
+    }
+
+    // Center is strictly inside the rectangle: pick the shortest safe exit side
+    const pad = p.radius + 3;
+    const candidates = [
+      { x: rx - pad, y: p.y, dist: Math.abs(p.x - (rx - pad)) },
+      { x: rx + rw + pad, y: p.y, dist: Math.abs(rx + rw + pad - p.x) },
+      { x: p.x, y: ry - pad, dist: Math.abs(p.y - (ry - pad)) },
+      { x: p.x, y: ry + rh + pad, dist: Math.abs(ry + rh + pad - p.y) },
+    ].sort((a, b) => a.dist - b.dist);
+
+    const safe = candidates.find((c) => this._isPositionClear(c.x, c.y, p.radius));
+    const chosen = safe || candidates[0];
+    p.x = chosen.x;
+    p.y = chosen.y;
+    return true;
+  }
+
+  _isPositionClear(x, y, radius) {
+    if (
+      x < this.bounds.minX ||
+      x > this.bounds.maxX ||
+      y < this.bounds.minY ||
+      y > this.bounds.maxY
+    ) {
+      return false;
+    }
     for (const s of this.stalls) {
-      const halfW = (s.width || 144) * 0.5 + p.radius * 0.4;
-      const minX = s.x - halfW;
-      const maxX = s.x + halfW;
-      const minY = s.y - 24;
-      const maxY = s.y + 30;
-
-      const closestX = Math.max(minX, Math.min(p.x, maxX));
-      const closestY = Math.max(minY, Math.min(p.y, maxY));
-      const dx = p.x - closestX;
-      const dy = p.y - closestY;
-      const distSq = dx * dx + dy * dy;
-
-      if (distSq < p.radius * p.radius) {
-        const dist = Math.sqrt(distSq) || 0.001;
-        const overlap = p.radius - dist;
-        p.x += (dx / dist) * overlap;
-        p.y += (dy / dist) * overlap;
-      }
+      const halfW = (s.width || 144) * 0.5 + radius * 0.4;
+      const cx = Math.max(s.x - halfW, Math.min(x, s.x + halfW));
+      const cy = Math.max(s.y - 24, Math.min(y, s.y + 30));
+      if ((x - cx) ** 2 + (y - cy) ** 2 < radius * radius) return false;
     }
-
-    // Collide against circular plaza props (cauldrons, lampposts)
+    for (const b of this.activeBarriers) {
+      const cx = Math.max(b.x, Math.min(x, b.x + b.w));
+      const cy = Math.max(b.y, Math.min(y, b.y + b.h));
+      if ((x - cx) ** 2 + (y - cy) ** 2 < radius * radius) return false;
+    }
     for (const prop of this.props) {
-      const dx = p.x - prop.x;
-      const dy = p.y - prop.y;
-      const minDist = p.radius + prop.radius;
-      const dist = Math.hypot(dx, dy);
-      if (dist < minDist) {
-        const nx = dist > 0.001 ? dx / dist : 1;
-        const ny = dist > 0.001 ? dy / dist : 0;
-        const overlap = minDist - dist;
-        p.x += nx * overlap;
-        p.y += ny * overlap;
+      if (Math.hypot(x - prop.x, y - prop.y) < radius + prop.radius) return false;
+    }
+    return true;
+  }
+
+  /**
+   * Guarantees the player is never trapped after a labyrinth geometry shift.
+   */
+  _ensurePlayerUnstuck() {
+    const p = this.player;
+    this._resolveCollisions();
+    if (this._isPositionClear(p.x, p.y, p.radius)) return;
+
+    // Expanding radial search around the player's current position
+    for (let r = 24; r <= 240; r += 20) {
+      const steps = 16;
+      for (let i = 0; i < steps; i++) {
+        const a = (Math.PI * 2 * i) / steps;
+        const tx = p.x + Math.cos(a) * r;
+        const ty = p.y + Math.sin(a) * r;
+        if (this._isPositionClear(tx, ty, p.radius)) {
+          p.x = tx;
+          p.y = ty;
+          p.target = null;
+          return;
+        }
       }
     }
+
+    // Ultimate fallback: safe plaza spawn point
+    p.x = this.width * 0.5;
+    p.y = this.height * 0.78;
+    p.target = null;
   }
 
   // ---------------------------------------------------------------------------
@@ -831,10 +1044,31 @@ class GoblinMarketGame {
       ctx.fillRect(0, 0, this.width, this.height);
     }
 
+    // 1b. Telegraph outlines on the floor for the upcoming barrier layout
+    const shiftState = this._getShiftState();
+    if (this.world && shiftState.active && shiftState.isWarning && this.world.drawBarrierTelegraphs) {
+      this.world.drawBarrierTelegraphs(ctx, this.nextBarriers, shiftState.warningProgress);
+    }
+
     // 2. Depth-sorted draw list (sorted by ground Y coordinate)
     const renderables = [];
     for (const s of this.stalls) {
       renderables.push({ sortY: s.y + 18, draw: () => s.draw(ctx) });
+    }
+    if (this.world && this.world.drawBarrier) {
+      for (const b of this.activeBarriers) {
+        renderables.push({
+          sortY: b.y + b.h,
+          draw: () =>
+            this.world.drawBarrier(
+              ctx,
+              b,
+              this.barrierRise,
+              shiftState.isWarning,
+              shiftState.warningProgress
+            ),
+        });
+      }
     }
     for (const n of this.npcs) {
       renderables.push({ sortY: n.y, draw: () => n.draw(ctx) });
@@ -848,7 +1082,33 @@ class GoblinMarketGame {
     this._drawParticles(ctx);
     this._drawFloatingTexts(ctx);
 
+    // 4. Shifting barrier countdown & 2.5s pulsing warning bar
+    if (this.world && shiftState.active && this.world.drawShiftWarningBar) {
+      this.world.drawShiftWarningBar(ctx, shiftState);
+    }
+
     ctx.restore();
+  }
+
+  _getShiftState() {
+    if (!this.barrierConfig) {
+      return { active: false, isWarning: false, warningProgress: 0 };
+    }
+    const { cycleInterval, warningDuration, layouts } = this.barrierConfig;
+    const isWarning = this.levelState === "playing" && this.barrierTimer <= warningDuration;
+    const warningProgress = isWarning
+      ? Math.max(0, Math.min(1, (warningDuration - this.barrierTimer) / warningDuration))
+      : 0;
+    return {
+      active: true,
+      timeLeft: this.barrierTimer,
+      interval: cycleInterval,
+      warningDuration,
+      isWarning,
+      warningProgress,
+      layoutIndex: this.barrierLayoutIndex,
+      layoutCount: layouts.length,
+    };
   }
 
   _drawPlayer(ctx) {
@@ -982,6 +1242,7 @@ class GoblinMarketGame {
       gold: this.gold,
       inventory: { ...this.inventory },
       goal: def ? def.goal : null,
+      barrierShift: this._getShiftState(),
     });
   }
 
